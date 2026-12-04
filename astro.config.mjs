@@ -2,6 +2,14 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
 
+// Carga ./.env antes de leer PORT/HOST para que `npm run dev` use los mismos valores que `npm start`
+// (las variables ya definidas en el entorno tienen prioridad).
+try {
+  process.loadEnvFile('.env');
+} catch (err) {
+  if (err?.code !== 'ENOENT') throw err;
+}
+
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'middleware' }),
