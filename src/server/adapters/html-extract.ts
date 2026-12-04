@@ -2,9 +2,10 @@
 // solo tokeniza. Título (og:title > <title>), descripción (description > og:description >
 // twitter:description), favicon (rel~=icon > apple-touch-icon > /favicon.ico) y excerpt.
 import { Parser } from 'htmlparser2';
+import { LIMITS } from '../../domain/bookmark-rules.ts';
 
-export const TITLE_MAX = 300;
-export const DESCRIPTION_MAX = 1000;
+const TITLE_MAX = LIMITS.title;
+const DESCRIPTION_MAX = LIMITS.description;
 
 export interface ExtractResult {
   title: string | null;

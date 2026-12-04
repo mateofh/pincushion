@@ -4,7 +4,8 @@
 //      │    ──► skipped              (no es HTML: PDF, imagen…; se guarda sin vista previa)
 //      │    ──► failed               (error no reintentable: 4xx salvo 408/429, dirección bloqueada…)
 //      └────► retrying ──► (mismas salidas que pending; tras MAX_ATTEMPTS intentos fallidos → failed)
-//   lease vencido (el worker murió a mitad) → cuenta como intento fallido reintentable ('lease_expired').
+//   lease vencido (el worker murió a mitad) → cuenta como intento fallido ('timeout') y se reintenta sin espera
+//   (lo aplica en SQL `reclaimExpiredLeases` de src/server/jobs/queue.ts).
 //   failed/skipped/succeeded/retrying ──"Reintentar" del dueño──► pending (contador a 0).
 //
 // Esperas entre intentos: 30 s · 2 min · 10 min, ±20 % de jitter. Con MAX_ATTEMPTS = 4 se usan las tres esperas
@@ -12,14 +13,13 @@
 
 export type FetchStatus = 'pending' | 'retrying' | 'succeeded' | 'failed' | 'skipped';
 
-export const FETCH_STATUSES: readonly FetchStatus[] = ['pending', 'retrying', 'succeeded', 'failed', 'skipped'];
-
 /** Intentos totales (el primero + uno tras cada espera de BACKOFF_MS). */
 export const MAX_ATTEMPTS = 4;
 /** Espera antes del intento 2, 3 y 4 (ms). */
 export const BACKOFF_MS = [30_000, 120_000, 600_000] as const;
 /** Amplitud del jitter: la espera real está en [base·(1−J), base·(1+J)]. */
 export const BACKOFF_JITTER = 0.2;
+/** Duración del lease al reclamar un enlace (claimDue/claimOne). */
 export const LEASE_MS = 60_000;
 
 export type FetchOutcome =
@@ -62,11 +62,6 @@ export function nextFetchState(attemptsBefore: number, outcome: FetchOutcome, no
   return { status: 'retrying', attempts, nextAttemptAt: now + backoffDelay(attempts, jitter), errorCode: outcome.code };
 }
 
-/** Lease vencido (worker caído a mitad de un intento): cuenta como intento fallido reintentable. */
-export function leaseExpiredState(attemptsBefore: number, now: number, jitter = 0): FetchState {
-  return nextFetchState(attemptsBefore, { kind: 'error', code: 'lease_expired', retryable: true }, now, jitter);
-}
-
 /** "Reintentar" del dueño: vuelve a pending desde failed/skipped/succeeded. */
 export function manualRetry(now: number): FetchState {
   return { status: 'pending', attempts: 0, nextAttemptAt: now, errorCode: null };
@@ -77,38 +72,9 @@ export function canRetryManually(status: FetchStatus): boolean {
   return status !== 'pending';
 }
 
-/** Si el worker debe reclamarlo: pendiente o reintentando, con la espera cumplida y sin lease vigente. */
-export function isDue(status: FetchStatus, nextAttemptAt: number | null, now: number, leaseUntil: number | null = null): boolean {
-  if (status !== 'pending' && status !== 'retrying') return false;
-  if (leaseUntil !== null && leaseUntil > now) return false;
-  return nextAttemptAt === null || nextAttemptAt <= now;
-}
-
-/** Fin del lease al reclamar un enlace. */
-export function leaseUntil(now: number): number {
-  return now + LEASE_MS;
-}
-
 /** Si un estado HTTP merece reintento: 5xx, 408 y 429. El resto de 4xx es fallo terminal inmediato. */
 export function isRetryableHttpStatus(status: number): boolean {
   return status === 408 || status === 429 || (status >= 500 && status <= 599);
-}
-
-/** Transiciones permitidas (incluye "Reintentar" del dueño hacia pending). */
-export const FETCH_TRANSITIONS: Readonly<Record<FetchStatus, readonly FetchStatus[]>> = {
-  pending: ['succeeded', 'skipped', 'retrying', 'failed'],
-  retrying: ['succeeded', 'skipped', 'retrying', 'failed', 'pending'],
-  succeeded: ['pending'],
-  skipped: ['pending'],
-  failed: ['pending'],
-};
-
-export function canTransition(from: FetchStatus, to: FetchStatus): boolean {
-  return FETCH_TRANSITIONS[from]?.includes(to) ?? false;
-}
-
-export function isFetchStatus(v: unknown): v is FetchStatus {
-  return typeof v === 'string' && (FETCH_STATUSES as readonly string[]).includes(v);
 }
 
 const LABELS: Record<FetchStatus, string> = {

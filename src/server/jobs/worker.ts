@@ -1,16 +1,15 @@
 // Worker de la cola de metadatos y mantenimiento horario.
 import type { App } from '../context.ts';
 import { claimDue, executeJob, reclaimExpiredLeases, type RunOptions } from './queue.ts';
+import { DAY_MS, TRASH_RETENTION_MS } from '../../domain/dates.ts';
 
 export { enqueueFetch, claimDue, claimOne, runFetch, runInline, executeJob, reclaimExpiredLeases } from './queue.ts';
 export type { ClaimedJob, RunResult, RunOptions } from './queue.ts';
 
 export const DEFAULT_CONCURRENCY = 2;
-const DAY = 24 * 60 * 60 * 1000;
-export const TRASH_RETENTION_MS = 30 * DAY;
-export const SESSION_RETENTION_MS = 7 * DAY;
-export const RATE_LIMIT_RETENTION_MS = 1 * DAY;
-export const AUDIT_RETENTION_MS = 365 * DAY;
+export const SESSION_RETENTION_MS = 7 * DAY_MS;
+export const RATE_LIMIT_RETENTION_MS = 1 * DAY_MS;
+export const AUDIT_RETENTION_MS = 365 * DAY_MS;
 
 export interface ProcessOptions {
   /** Máximo de trabajos en esta pasada (por defecto 10). */

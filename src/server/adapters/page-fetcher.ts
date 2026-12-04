@@ -11,6 +11,7 @@ import type { Logger } from '../log.ts';
 import { PageFetchError, type FaviconData, type PageFetcher, type PageMetadata } from './types.ts';
 import { pinnedLookup, resolveTarget, type GuardConfig, type Resolver } from './ssrf.ts';
 import { charsetFromContentType, createExtractor, decoderFor, sniffCharset } from './html-extract.ts';
+import { isRetryableHttpStatus } from '../../domain/fetch-state.ts';
 
 export const USER_AGENT = 'PincushionBot/1.0 (+vista previa de enlaces)';
 export const MAX_REDIRECTS = 5;
@@ -139,8 +140,7 @@ async function getFollowing(start: string, ctx: RequestCtx): Promise<{ res: http
     }
     if (status < 200 || status >= 300) {
       res.destroy();
-      const retryable = status >= 500 || status === 408 || status === 429;
-      throw new PageFetchError('http_error', `Respuesta HTTP ${status}`, { status, retryable });
+      throw new PageFetchError('http_error', `Respuesta HTTP ${status}`, { status, retryable: isRetryableHttpStatus(status) });
     }
     return { res, finalUrl: current };
   }
