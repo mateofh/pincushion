@@ -15,21 +15,12 @@ import type {
   SortKey,
 } from '../contracts.ts';
 import { InvalidUrlError, domainOf, normalizeUrl, parseUserUrl } from '../../domain/url.ts';
-import { LIMITS, cleanText, decodeCursor, encodeCursor, mergeOnDuplicate, type TitleSource } from '../../domain/bookmark-rules.ts';
+import { LIMITS, PAGE_SIZE, clampLimit, cleanText, decodeCursor, encodeCursor, mergeOnDuplicate, type TitleSource } from '../../domain/bookmark-rules.ts';
 import { parseTags } from '../../domain/tags.ts';
 import { ValidationError } from '../../domain/errors.ts';
 import { manualRetry } from '../../domain/fetch-state.ts';
 import { BOOKMARK_COLUMNS, BOOKMARK_JOINS, IDS_IN, getBookmark, hydrate, idsParam, libraryFilters, loadTags, type BookmarkRow } from '../repos/bookmark-rows.ts';
 import { ensureCollection, ensureTags, findCollection, linkTags } from '../repos/taxonomy.ts';
-import { searchService } from './search.ts';
-
-export const DEFAULT_PAGE_SIZE = 50;
-export const MAX_PAGE_SIZE = 100;
-
-export function clampLimit(limit: number | undefined): number {
-  if (limit === undefined || !Number.isFinite(limit)) return DEFAULT_PAGE_SIZE;
-  return Math.max(1, Math.min(MAX_PAGE_SIZE, Math.trunc(limit)));
-}
 
 /** Recorta a `max` sin partir un par sustituto. */
 function truncate(v: string, max: number): string {
@@ -290,7 +281,7 @@ export function bookmarkService(app: App): BookmarkService {
   }
 
   function listTrash(userId: number, cursor?: string): Page<Bookmark> {
-    const limit = DEFAULT_PAGE_SIZE;
+    const limit = PAGE_SIZE;
     const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM bookmarks WHERE user_id = ? AND trashed_at IS NOT NULL', userId)!.n;
     const where = ['b.user_id = ?', 'b.trashed_at IS NOT NULL'];
     const params: (string | number)[] = [userId];
@@ -380,68 +371,4 @@ export function bookmarkService(app: App): BookmarkService {
   }
 
   return { save, findDuplicate, get, update, setFavorite, trash, restore, purge, emptyTrash, list, listTrash, bulk, requestRefetch };
-}
-
-// ---------- Envoltorios de Ola 0 (los usan las páginas esqueleto; se retiran en Ola 2) ----------
-
-/** Forma de fila que consumen las páginas de Ola 0. */
-export interface LegacyBookmarkRow {
-  id: number;
-  url: string;
-  domain: string;
-  title: string;
-  description: string;
-  excerpt: string;
-  is_favorite: number;
-  fetch_status: string;
-  created_at: number;
-}
-
-export interface LegacySaveInput {
-  url: string;
-  title?: string;
-  description?: string;
-  tags?: string[];
-}
-
-function toLegacy(b: Bookmark): LegacyBookmarkRow {
-  return {
-    id: b.id,
-    url: b.url,
-    domain: b.domain,
-    title: b.title,
-    description: b.description,
-    excerpt: b.excerpt,
-    is_favorite: b.isFavorite ? 1 : 0,
-    fetch_status: b.fetchStatus,
-    created_at: b.createdAt,
-  };
-}
-
-/** @deprecated Usa bookmarkService(app).save. */
-export function saveBookmark(app: App, userId: number, input: LegacySaveInput): { id: number; created: boolean } {
-  const r = bookmarkService(app).save(
-    userId,
-    {
-      url: input.url,
-      title: input.title === undefined ? undefined : input.title.slice(0, LIMITS.title),
-      description: input.description === undefined ? undefined : input.description.slice(0, LIMITS.description),
-      tags: input.tags?.map((t) => t.trim().slice(0, 40)),
-    },
-    'web',
-  );
-  return { id: r.bookmark.id, created: r.created };
-}
-
-/** @deprecated Usa bookmarkService(app).list. */
-export function listBookmarks(app: App, userId: number, limit = DEFAULT_PAGE_SIZE): LegacyBookmarkRow[] {
-  return bookmarkService(app).list(userId, { limit }).items.map(toLegacy);
-}
-
-/** @deprecated Usa searchService(app).search. Devuelve el texto con centinelas \u0002/\u0003 (para highlightToHtml). */
-export function searchBookmarks(app: App, userId: number, q: string, limit = DEFAULT_PAGE_SIZE): (LegacyBookmarkRow & { title_hl: string; excerpt_hl: string })[] {
-  if (q.length > 200) return [];
-  return searchService(app)
-    .searchRaw(userId, { q, limit })
-    .items.map((h) => ({ ...toLegacy(h.bookmark), title_hl: h.titleMarked, excerpt_hl: h.excerptMarked }));
 }

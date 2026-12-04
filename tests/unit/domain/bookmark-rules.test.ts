@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   LIMITS,
+  MAX_PAGE_SIZE,
+  PAGE_SIZE,
+  clampLimit,
   cleanText,
   collectionKey,
   decodeCursor,
@@ -165,5 +168,17 @@ describe('cursores', () => {
   it('un valor con comillas SQL se devuelve como dato si es canónico (lo protege el SQL parametrizado)', () => {
     const c = encodeCursor("x' OR 1=1 --", 2);
     expect(decodeCursor(c)).toEqual({ sortValue: "x' OR 1=1 --", id: 2 });
+  });
+});
+
+describe('clampLimit', () => {
+  it('sin valor o no finito → PAGE_SIZE; acota a [1, MAX_PAGE_SIZE] y trunca', () => {
+    expect(clampLimit(undefined)).toBe(PAGE_SIZE);
+    expect(clampLimit(Number.NaN)).toBe(PAGE_SIZE);
+    expect(clampLimit(Number.POSITIVE_INFINITY)).toBe(PAGE_SIZE);
+    expect(clampLimit(0)).toBe(1);
+    expect(clampLimit(-5)).toBe(1);
+    expect(clampLimit(10.9)).toBe(10);
+    expect(clampLimit(1000)).toBe(MAX_PAGE_SIZE);
   });
 });
