@@ -3,8 +3,7 @@ import type { App } from '../context.ts';
 import { claimDue, executeJob, reclaimExpiredLeases, type RunOptions } from './queue.ts';
 import { DAY_MS, TRASH_RETENTION_MS } from '../../domain/dates.ts';
 
-export { enqueueFetch, claimDue, claimOne, runFetch, runInline, executeJob, reclaimExpiredLeases } from './queue.ts';
-export type { ClaimedJob, RunResult, RunOptions } from './queue.ts';
+export { enqueueFetch, claimDue, runFetch, runInline, executeJob } from './queue.ts';
 
 export const DEFAULT_CONCURRENCY = 2;
 export const SESSION_RETENTION_MS = 7 * DAY_MS;
