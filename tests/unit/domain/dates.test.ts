@@ -7,10 +7,8 @@ import {
   formatSavedDate,
   formatShortDate,
   formatTime,
-  isTrashExpired,
   isValidTimeZone,
   isoInstant,
-  listTimeZones,
   trashPurgeAt,
 } from '../../../src/domain/dates.ts';
 
@@ -90,23 +88,12 @@ describe('isValidTimeZone', () => {
   it.each(['', 'Marte/Olympus', '+01:00', '-0500', 'Europe/Madrid; DROP', '../../etc/passwd', 'x'.repeat(65), null, 3])('rechaza %j', (tz) => {
     expect(isValidTimeZone(tz)).toBe(false);
   });
-  it('listTimeZones devuelve zonas válidas', () => {
-    const list = listTimeZones();
-    expect(list.length).toBeGreaterThan(100);
-    expect(list).toContain('Europe/Madrid');
-    expect(list.every((z) => isValidTimeZone(z))).toBe(true);
-  });
 });
 
 describe('papelera', () => {
   it('se purga 30 días después', () => {
     expect(TRASH_RETENTION_MS).toBe(30 * DAY_MS);
     expect(trashPurgeAt(T)).toBe(T + 30 * DAY_MS);
-  });
-  it('isTrashExpired', () => {
-    expect(isTrashExpired(T, T + 30 * DAY_MS - 1)).toBe(false);
-    expect(isTrashExpired(T, T + 30 * DAY_MS)).toBe(true);
-    expect(isTrashExpired(T, T + 31 * DAY_MS)).toBe(true);
   });
   it('daysUntilPurge', () => {
     expect(daysUntilPurge(T, T)).toBe(30);

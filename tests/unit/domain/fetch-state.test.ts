@@ -2,20 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   BACKOFF_JITTER,
   BACKOFF_MS,
-  FETCH_STATUSES,
-  FETCH_TRANSITIONS,
-  LEASE_MS,
   MAX_ATTEMPTS,
   backoffDelay,
   canRetryManually,
-  canTransition,
   fetchStatusLabel,
-  isDue,
-  isFetchStatus,
   isRetryableHttpStatus,
   jitterFrom,
-  leaseExpiredState,
-  leaseUntil,
   manualRetry,
   nextFetchState,
   type FetchOutcome,
@@ -25,6 +17,17 @@ import {
 const NOW = Date.UTC(2026, 10, 14, 12, 0, 0);
 const transient: FetchOutcome = { kind: 'error', code: 'timeout', retryable: true };
 const terminal: FetchOutcome = { kind: 'error', code: 'http_403', retryable: false };
+const FETCH_STATUSES: readonly FetchStatus[] = ['pending', 'retrying', 'succeeded', 'failed', 'skipped'];
+
+// Especificación de la máquina de estados (cabecera de fetch-state.ts), incluido "Reintentar" del dueño hacia pending.
+const FETCH_TRANSITIONS: Readonly<Record<FetchStatus, readonly FetchStatus[]>> = {
+  pending: ['succeeded', 'skipped', 'retrying', 'failed'],
+  retrying: ['succeeded', 'skipped', 'retrying', 'failed', 'pending'],
+  succeeded: ['pending'],
+  skipped: ['pending'],
+  failed: ['pending'],
+};
+const canTransition = (from: FetchStatus, to: FetchStatus) => FETCH_TRANSITIONS[from].includes(to);
 
 describe('nextFetchState', () => {
   it('pending → succeeded', () => {
@@ -106,25 +109,6 @@ describe('nextFetchState', () => {
   });
 });
 
-describe('lease', () => {
-  it('lease vencido cuenta como intento reintentable', () => {
-    expect(leaseExpiredState(0, NOW)).toEqual({ status: 'retrying', attempts: 1, nextAttemptAt: NOW + 30_000, errorCode: 'lease_expired' });
-    expect(leaseExpiredState(MAX_ATTEMPTS - 1, NOW)).toMatchObject({ status: 'failed', errorCode: 'lease_expired' });
-  });
-  it('leaseUntil', () => {
-    expect(leaseUntil(NOW)).toBe(NOW + LEASE_MS);
-  });
-  it('isDue', () => {
-    expect(isDue('pending', NOW, NOW)).toBe(true);
-    expect(isDue('pending', null, NOW)).toBe(true);
-    expect(isDue('retrying', NOW + 1, NOW)).toBe(false);
-    expect(isDue('retrying', NOW - 1, NOW)).toBe(true);
-    expect(isDue('retrying', NOW - 1, NOW, NOW + 10)).toBe(false); // lease vigente
-    expect(isDue('retrying', NOW - 1, NOW, NOW - 10)).toBe(true); // lease vencido
-    for (const s of ['succeeded', 'failed', 'skipped'] as const) expect(isDue(s, NOW - 1, NOW)).toBe(false);
-  });
-});
-
 describe('Reintentar del dueño', () => {
   it('vuelve a pending con contador a 0 y vencimiento inmediato', () => {
     expect(manualRetry(NOW)).toEqual({ status: 'pending', attempts: 0, nextAttemptAt: NOW, errorCode: null });
@@ -183,10 +167,6 @@ describe('utilidades', () => {
   it('isRetryableHttpStatus: 408, 429 y 5xx', () => {
     for (const s of [408, 429, 500, 502, 503, 504, 599]) expect(isRetryableHttpStatus(s)).toBe(true);
     for (const s of [200, 301, 400, 401, 403, 404, 410, 451, 600]) expect(isRetryableHttpStatus(s)).toBe(false);
-  });
-  it('isFetchStatus', () => {
-    for (const s of FETCH_STATUSES) expect(isFetchStatus(s)).toBe(true);
-    for (const s of ['', 'PENDING', 'done', null, 1]) expect(isFetchStatus(s)).toBe(false);
   });
   it('etiquetas visibles del contrato', () => {
     expect(FETCH_STATUSES.map(fetchStatusLabel)).toEqual(['Obteniendo datos…', 'Reintentando…', 'Datos obtenidos', 'No se pudo leer la página', 'Sin vista previa']);

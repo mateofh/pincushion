@@ -16,6 +16,16 @@ export class NotFoundError extends Error {
   }
 }
 
+/** Ejecuta `fn`; si lanza ValidationError, la relanza con otro campo (el nombre que usa el formulario). */
+export function withField<T>(field: string, fn: () => T): T {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof ValidationError) throw new ValidationError(field, err.message);
+    throw err;
+  }
+}
+
 export function isValidationError(e: unknown): e is ValidationError {
   return e instanceof ValidationError;
 }

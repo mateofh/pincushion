@@ -5,14 +5,12 @@
 import { randomBytes } from 'node:crypto';
 import type { App } from '../context.ts';
 import type { Logger } from '../log.ts';
-import { LEASE_MS, MAX_ATTEMPTS, nextFetchState, type FetchOutcome, type FetchStatus } from '../../domain/fetch-state.ts';
+import { LEASE_MS, MAX_ATTEMPTS, jitterFrom, nextFetchState, type FetchOutcome, type FetchStatus } from '../../domain/fetch-state.ts';
+import { LIMITS } from '../../domain/bookmark-rules.ts';
 import { PageFetchError, type PageMetadata } from '../adapters/types.ts';
 
 export const FAVICON_FRESH_MS = 30 * 24 * 60 * 60 * 1000;
 export const FAVICON_FAILED_RETRY_MS = 24 * 60 * 60 * 1000;
-const TITLE_MAX = 300;
-const DESCRIPTION_MAX = 1000;
-const EXCERPT_MAX = 8000;
 
 export interface ClaimedJob {
   bookmarkId: number;
@@ -41,7 +39,7 @@ export interface RunOptions {
   timeoutMs?: number;
 }
 
-const defaultJitter = () => Math.random() * 2 - 1;
+const defaultJitter = () => jitterFrom(Math.random());
 
 interface ClaimRow {
   id: number;
@@ -198,9 +196,9 @@ export async function executeJob(app: App, job: ClaimedJob, opts: RunOptions = {
 
   const now = app.clock.now();
   const state = nextFetchState(job.attempts, outcome, now, (opts.jitter ?? defaultJitter)());
-  const title = clip(meta?.title, TITLE_MAX);
-  const description = clip(meta?.description, DESCRIPTION_MAX);
-  const excerpt = clip(meta?.excerpt, EXCERPT_MAX);
+  const title = clip(meta?.title, LIMITS.title);
+  const description = clip(meta?.description, LIMITS.description);
+  const excerpt = clip(meta?.excerpt, LIMITS.excerpt);
   const written = app.db.transaction(() =>
     app.db.run(
       `UPDATE bookmarks SET

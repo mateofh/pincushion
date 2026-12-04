@@ -3,29 +3,14 @@
 // Paginación por offset (el orden por relevancia no tiene una clave estable para keyset): el cursor es
 // encodeCursor('offset', n) y se limita a MAX_OFFSET. Excluye la papelera y filtra siempre por user_id.
 import type { App } from '../context.ts';
-import type { Bookmark, Page, SearchHit, SearchQuery, SearchService } from '../contracts.ts';
+import type { Page, SearchHit, SearchQuery, SearchService } from '../contracts.ts';
 import { buildMatchQuery } from '../../domain/search-query.ts';
 import { highlightToHtml } from '../../domain/highlight.ts';
-import { decodeCursor, encodeCursor } from '../../domain/bookmark-rules.ts';
+import { clampLimit, decodeCursor, encodeCursor } from '../../domain/bookmark-rules.ts';
 import { BOOKMARK_COLUMNS, BOOKMARK_JOINS, IDS_IN, hydrate, idsParam, libraryFilters, type BookmarkRow } from '../repos/bookmark-rows.ts';
 
-export const SEARCH_PAGE_SIZE = 50;
-export const SEARCH_MAX_PAGE_SIZE = 100;
 export const MAX_OFFSET = 10_000;
 const SNIPPET_TOKENS = 32;
-
-export interface RawSearchHit {
-  bookmark: Bookmark;
-  /** Texto con centinelas \u0002…\u0003 (sin escapar). */
-  titleMarked: string;
-  excerptMarked: string;
-  descriptionMarked: string;
-}
-
-export interface SearchServiceImpl extends SearchService {
-  /** Como search pero sin convertir a HTML (para quien quiera otro formato). */
-  searchRaw(userId: number, q: SearchQuery): Page<RawSearchHit>;
-}
 
 function offsetFrom(cursor: string | undefined): number {
   const c = decodeCursor(cursor);
@@ -33,15 +18,15 @@ function offsetFrom(cursor: string | undefined): number {
   return Math.min(c.id, MAX_OFFSET);
 }
 
-export function searchService(app: App): SearchServiceImpl {
+export function searchService(app: App): SearchService {
   const db = app.db;
 
-  function searchRaw(userId: number, q: SearchQuery): Page<RawSearchHit> {
+  function search(userId: number, q: SearchQuery): Page<SearchHit> {
     const match = buildMatchQuery(q.q ?? ''); // lanza ValidationError si q > 200
     if (!match) return { items: [], nextCursor: null, total: 0 };
     const w = libraryFilters(db, userId, q);
     if (!w) return { items: [], nextCursor: null, total: 0 };
-    const limit = q.limit === undefined || !Number.isFinite(q.limit) ? SEARCH_PAGE_SIZE : Math.max(1, Math.min(SEARCH_MAX_PAGE_SIZE, Math.trunc(q.limit)));
+    const limit = clampLimit(q.limit);
     const offset = offsetFrom(q.cursor);
     const where = `bookmarks_fts MATCH ? AND ${w.sql.join(' AND ')}`;
     const params = [match, ...w.params];
@@ -84,36 +69,23 @@ export function searchService(app: App): SearchServiceImpl {
         .all<BookmarkRow>(`SELECT ${BOOKMARK_COLUMNS} FROM bookmarks b ${BOOKMARK_JOINS} WHERE b.user_id = ? AND b.id ${IDS_IN}`, userId, pageIds)
         .map((r) => [r.id, r]),
     );
-    const rows = ranked
-      .map((r) => byId.get(r.id))
-      .filter((r): r is BookmarkRow => r !== undefined)
-      .map((r) => ({ ...r, title_hl: marks.get(r.id)?.title_hl ?? null, description_hl: marks.get(r.id)?.description_hl ?? null, excerpt_hl: marks.get(r.id)?.excerpt_hl ?? null }));
+    const rows = ranked.map((r) => byId.get(r.id)).filter((r): r is BookmarkRow => r !== undefined);
     const bookmarks = hydrate(db, userId, rows);
     const next = offset + ranked.length;
     return {
-      items: rows.map((r, i) => ({
-        bookmark: bookmarks[i]!,
-        titleMarked: r.title_hl ?? r.title,
-        excerptMarked: r.excerpt_hl ?? '',
-        descriptionMarked: r.description_hl ?? '',
-      })),
+      items: rows.map((r, i) => {
+        const m = marks.get(r.id);
+        return {
+          bookmark: bookmarks[i]!,
+          titleHtml: highlightToHtml(m?.title_hl ?? r.title),
+          excerptHtml: highlightToHtml(m?.excerpt_hl ?? ''),
+          descriptionHtml: highlightToHtml(m?.description_hl ?? ''),
+        };
+      }),
       nextCursor: next < total && next <= MAX_OFFSET ? encodeCursor('offset', next) : null,
       total,
     };
   }
 
-  function search(userId: number, q: SearchQuery): Page<SearchHit> {
-    const page = searchRaw(userId, q);
-    return {
-      ...page,
-      items: page.items.map((h) => ({
-        bookmark: h.bookmark,
-        titleHtml: highlightToHtml(h.titleMarked),
-        excerptHtml: highlightToHtml(h.excerptMarked),
-        descriptionHtml: highlightToHtml(h.descriptionMarked),
-      })),
-    };
-  }
-
-  return { search, searchRaw };
+  return { search };
 }

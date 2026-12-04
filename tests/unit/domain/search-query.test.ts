@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ValidationError } from '../../../src/domain/errors.ts';
 import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, highlightToHtml } from '../../../src/domain/highlight.ts';
-import { MAX_QUERY_LENGTH, MAX_QUERY_TERMS, buildMatchQuery, queryTerms } from '../../../src/domain/search-query.ts';
+import { MAX_QUERY_LENGTH, MAX_QUERY_TERMS, buildMatchQuery } from '../../../src/domain/search-query.ts';
 
 describe('buildMatchQuery: forma', () => {
   it('frase completa OR (términos con AND y prefijo en el último)', () => {
@@ -34,7 +34,6 @@ describe('buildMatchQuery: forma', () => {
   });
   it(`limita a ${MAX_QUERY_TERMS} términos`, () => {
     const words = Array.from({ length: 20 }, (_, i) => `w${i}`).join(' ');
-    expect(queryTerms(words)).toHaveLength(MAX_QUERY_TERMS);
     const q = buildMatchQuery(words)!;
     expect(q).toContain('"w11"*');
     expect(q).not.toContain('w12');
@@ -52,10 +51,6 @@ describe('buildMatchQuery: forma', () => {
     expect(buildMatchQuery('pan AND NOT queso')).toBe('"pan AND NOT queso" OR ("pan" AND "AND" AND "NOT" AND "queso"*)');
     expect(buildMatchQuery('title:pan')).toBe('"title pan" OR ("title" AND "pan"*)');
     expect(buildMatchQuery('-pan')).toBe('"pan"*');
-  });
-  it('queryTerms', () => {
-    expect(queryTerms('"masa madre" pan')).toEqual(['masa', 'madre', 'pan']);
-    expect(queryTerms('a'.repeat(300))).toEqual([]);
   });
 });
 

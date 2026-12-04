@@ -55,10 +55,3 @@ export function buildMatchQuery(input: string): string | null {
   const parts = [...phrases.map((p) => q(p.join(' '))), ...loose.map((t) => `${q(t)}*`)];
   return parts.join(' AND ');
 }
-
-/** Términos que se buscarán (para mensajes como «N resultados para …» o pruebas). */
-export function queryTerms(input: string): string[] {
-  if (typeof input !== 'string' || input.length > MAX_QUERY_LENGTH) return [];
-  const { phrases, loose } = parse(input.trim());
-  return [...phrases.flat(), ...loose];
-}

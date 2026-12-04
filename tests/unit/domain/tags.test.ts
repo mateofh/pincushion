@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ValidationError } from '../../../src/domain/errors.ts';
-import { MAX_TAGS_PER_BOOKMARK, MAX_TAG_LENGTH, mergeTags, parseTags, tagKey, validateTagName } from '../../../src/domain/tags.ts';
+import { MAX_TAGS_PER_BOOKMARK, MAX_TAG_LENGTH, parseTags, tagKey, validateTagName } from '../../../src/domain/tags.ts';
 
 describe('tagKey', () => {
   it.each([
@@ -94,22 +94,5 @@ describe('validateTagName', () => {
     } catch (e) {
       expect((e as ValidationError).field).toBe('etiqueta');
     }
-  });
-});
-
-describe('mergeTags', () => {
-  it('une sin duplicar y conserva el nombre existente', () => {
-    const existing = parseTags('Recetas, Pan');
-    const incoming = parseTags('pan, masa madre');
-    expect(mergeTags(existing, incoming)).toEqual([
-      { name: 'Recetas', key: 'recetas' },
-      { name: 'Pan', key: 'pan' },
-      { name: 'masa madre', key: 'masa madre' },
-    ]);
-  });
-  it('no muta las entradas', () => {
-    const a = parseTags('a');
-    mergeTags(a, parseTags('b'));
-    expect(a).toHaveLength(1);
   });
 });

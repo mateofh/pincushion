@@ -1,4 +1,4 @@
-// Reglas de un enlace: validación de campos, fusión al guardar un duplicado, nombres de colección y cursores.
+// Reglas de un enlace: validación de campos, fusión al guardar un duplicado, nombres de colección, paginación y cursores.
 import { ValidationError } from './errors.ts';
 import { charLength, singleLine, stripUnsafeChars } from './text.ts';
 
@@ -25,13 +25,6 @@ export function cleanText(s: string | undefined, max: number, field: string, mul
   }
   if (charLength(v) > max) throw new ValidationError(field, `Máximo ${max} caracteres.`);
   return v;
-}
-
-/** Recorta (sin lanzar) a `max` caracteres, para textos que vienen de páginas ajenas (título, excerpt). */
-export function truncateText(s: string, max: number): string {
-  if (charLength(s) <= max) return s;
-  const chars = [...s].slice(0, max);
-  return chars.join('').trimEnd();
 }
 
 export function collectionKey(name: string): string {
@@ -86,6 +79,16 @@ export function mergeOnDuplicate(existing: ExistingFields, incoming: IncomingFie
   }
   if (!existing.description && description) out.description = description;
   return out;
+}
+
+// Paginación: tamaño de página por defecto y máximo (Biblioteca, papelera y búsqueda).
+export const PAGE_SIZE = 50;
+export const MAX_PAGE_SIZE = 100;
+
+/** Tamaño de página pedido acotado a [1, MAX_PAGE_SIZE]; PAGE_SIZE si no viene o no es finito. */
+export function clampLimit(limit: number | undefined): number {
+  if (limit === undefined || !Number.isFinite(limit)) return PAGE_SIZE;
+  return Math.max(1, Math.min(MAX_PAGE_SIZE, Math.trunc(limit)));
 }
 
 // Cursor opaco para paginación por (clave de orden, id).

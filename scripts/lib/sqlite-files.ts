@@ -1,4 +1,4 @@
-// Utilidades de archivo SQLite para los scripts de operación (backup, restore).
+// Utilidades de archivo SQLite para los scripts de operación (backup, restore, migrate).
 // Usa node:sqlite directamente porque necesita abrir copias en modo solo lectura,
 // algo que la interfaz Db de src/server/db/sqlite.ts no expone a propósito.
 import { DatabaseSync } from 'node:sqlite';

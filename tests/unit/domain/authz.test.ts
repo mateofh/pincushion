@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertOwner, ownedOrNull, ownsResource, parseId } from '../../../src/domain/authz.ts';
-import { NotFoundError, ValidationError, isValidationError, toFieldErrors } from '../../../src/domain/errors.ts';
+import { NotFoundError, ValidationError, isValidationError, toFieldErrors, withField } from '../../../src/domain/errors.ts';
 
 describe('ownsResource', () => {
   it('true solo con el mismo id válido', () => {
@@ -70,6 +70,21 @@ describe('errors', () => {
   it('toFieldErrors', () => {
     expect(toFieldErrors(new ValidationError('url', 'La URL no es válida'))).toEqual({ url: 'La URL no es válida' });
     expect(toFieldErrors(new Error('x'))).toBeNull();
+  });
+  it('withField relanza ValidationError con otro campo y deja pasar el resto', () => {
+    expect(withField('name', () => 7)).toBe(7);
+    try {
+      withField('name', () => {
+        throw new ValidationError('collection', 'Ese nombre está reservado: elige otro.');
+      });
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ValidationError);
+      expect((e as ValidationError).field).toBe('name');
+      expect((e as ValidationError).message).toBe('Ese nombre está reservado: elige otro.');
+    }
+    const other = new Error('x');
+    expect(() => withField('name', () => { throw other; })).toThrow(other);
   });
   it('NotFoundError tiene mensaje por defecto en español', () => {
     expect(new NotFoundError().message).toBe('No encontrado');

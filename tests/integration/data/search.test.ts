@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { setup } from './setup.ts';
 import { ValidationError } from '../../../src/domain/errors.ts';
-import { searchBookmarks } from '../../../src/server/services/bookmarks.ts';
 
 describe('search', () => {
   it('aceptación 3: frase solo en el excerpt → un único <mark> con la frase; título sin marcas', async () => {
@@ -96,13 +95,5 @@ describe('search', () => {
     } while (cursor);
     expect(pages).toBe(6);
     expect(new Set(seen).size).toBe(53);
-  });
-
-  it('envoltorio searchBookmarks de Ola 0 mantiene su forma', async () => {
-    const { app, alice, bookmarks } = await setup();
-    bookmarks.save(alice, { url: 'https://example.com/a', title: 'Hola mundo' }, 'web');
-    const [r] = searchBookmarks(app, alice, 'mundo');
-    expect(r).toMatchObject({ title: 'Hola mundo', title_hl: 'Hola \u0002mundo\u0003', excerpt_hl: '' });
-    expect(searchBookmarks(app, alice, 'x'.repeat(201))).toEqual([]);
   });
 });
