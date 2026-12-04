@@ -27,3 +27,5 @@ Sin hallazgos: cookies `HttpOnly`/`Lax`/`Secure`+`__Host-` por esquema de `APP_O
 - **Guardar** — `src/pages/bookmarklet/guardado/[id].astro:35`: `Astro.request.clone().formData()` (o responder 404 con `new Response`).
 - **Docs** — README (§ uso y Docker): `user:create` ya no necesita `--password`; pide la contraseña sin eco o la lee de stdin.
 - Informativo: `/healthz` (pública) expone conteos agregados de la cola; aceptado por contrato.
+
+> Nota de cierre (sesión principal): los pendientes de SSRF, popup `guardado/[id]`, `bodySizeLimit` del adaptador (2 MB) y la documentación de `user:create` se aplicaron en `main`. Ver [CIERRE-OLA3.md](../CIERRE-OLA3.md).

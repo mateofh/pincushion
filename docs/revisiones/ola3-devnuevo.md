@@ -35,3 +35,5 @@ Clon limpio de `main` (818d238), Node v22.23.5, siguiendo solo el README. Puerto
 - `.env.example` línea `APP_SECRET=cambia-esto-por-un-secreto-largo-de-al-menos-32-caracteres` tiene 58 caracteres, así que supera la validación (`src/server/config.ts`, esquema de `APP_SECRET`) y alguien que no lo cambie arranca con un secreto público. Propuesta: rechazar ese valor literal (al menos con `NODE_ENV=production`) o acortar el placeholder a menos de 32 caracteres para forzar el cambio.
 - `astro.config.mjs` (línea de `server:`): leer `.env` antes de `defineConfig` (`process.loadEnvFile('.env')` en un try/catch) para que `npm run dev` respete `PORT` y `HOST` de `.env`.
 - Docker con `SCREENSHOTS=on` (por defecto) y sin Chromium en la imagen: no verificado qué ocurre; si falla, fijar `SCREENSHOTS=off` en el `Dockerfile`.
+
+> Nota de cierre (sesión principal): `astro.config.mjs` ya carga `.env` (`npm run dev` respeta `PORT`/`HOST`) y la config rechaza el `APP_SECRET` de ejemplo. Ver [CIERRE-OLA3.md](../CIERRE-OLA3.md).
