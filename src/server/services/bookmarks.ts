@@ -96,8 +96,16 @@ const SORTS: Record<SortKey, SortSpec> = {
   dominio: { col: 'b.domain', dir: 'ASC', type: 'string', value: (r) => r.domain },
 };
 
-function empty<T>(): Page<T> {
-  return { items: [], nextCursor: null, total: 0 };
+/** Página a partir de `limit + 1` filas: la fila extra solo indica que hay más; el cursor apunta a la última mostrada. */
+function toPage(db: Db, userId: number, rows: BookmarkRow[], limit: number, total: number, sortValue: (r: BookmarkRow) => string | number): Page<Bookmark> {
+  const more = rows.length > limit;
+  const pageRows = more ? rows.slice(0, limit) : rows;
+  const last = pageRows.at(-1);
+  return {
+    items: hydrate(db, userId, pageRows),
+    nextCursor: more && last ? encodeCursor(sortValue(last), last.id) : null,
+    total,
+  };
 }
 
 // ---------- fábrica ----------
@@ -254,7 +262,7 @@ export function bookmarkService(app: App): BookmarkService {
     const sort = SORTS[q.sort ?? 'recientes'] ?? SORTS.recientes;
     const limit = clampLimit(q.limit);
     const w = libraryFilters(db, userId, q);
-    if (!w) return empty();
+    if (!w) return { items: [], nextCursor: null, total: 0 };
     const total = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM bookmarks b WHERE ${w.sql.join(' AND ')}`, ...w.params)!.n;
     const where = [...w.sql];
     const params = [...w.params];
@@ -270,14 +278,7 @@ export function bookmarkService(app: App): BookmarkService {
         LIMIT ?`,
       ...params, limit + 1,
     );
-    const more = rows.length > limit;
-    const pageRows = more ? rows.slice(0, limit) : rows;
-    const last = pageRows.at(-1);
-    return {
-      items: hydrate(db, userId, pageRows),
-      nextCursor: more && last ? encodeCursor(sort.value(last), last.id) : null,
-      total,
-    };
+    return toPage(db, userId, rows, limit, total, sort.value);
   }
 
   function listTrash(userId: number, cursor?: string): Page<Bookmark> {
@@ -295,14 +296,7 @@ export function bookmarkService(app: App): BookmarkService {
         WHERE ${where.join(' AND ')} ORDER BY b.trashed_at DESC, b.id DESC LIMIT ?`,
       ...params, limit + 1,
     );
-    const more = rows.length > limit;
-    const pageRows = more ? rows.slice(0, limit) : rows;
-    const last = pageRows.at(-1);
-    return {
-      items: hydrate(db, userId, pageRows),
-      nextCursor: more && last ? encodeCursor(last.trashed_at!, last.id) : null,
-      total,
-    };
+    return toPage(db, userId, rows, limit, total, (r) => r.trashed_at!);
   }
 
   function bulk(userId: number, ids: number[], action: BulkAction): number {

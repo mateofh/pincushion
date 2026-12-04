@@ -4,7 +4,7 @@
 import type { Db } from '../../src/server/db/sqlite.ts';
 import { domainOf, normalizeUrl, parseUserUrl } from '../../src/domain/url.ts';
 import { tagKey } from '../../src/domain/tags.ts';
-import { collectionKey } from '../../src/domain/bookmark-rules.ts';
+import { ensureCollection, ensureTags } from '../../src/server/repos/taxonomy.ts';
 import { randomToken } from '../../src/server/crypto.ts';
 import { DEMO_TIMEZONE, DEMO_USERS, type SeedBookmark, type SeedUser } from './seed-data.ts';
 
@@ -81,24 +81,14 @@ function seedUser(db: Db, spec: SeedUser, opts: SeedOptions): SeedUserSummary {
       now,
     ).lastInsertRowid;
 
-  const collectionIds = new Map<string, number>();
-  for (const name of spec.collections) {
-    const key = collectionKey(name);
-    db.run(
-      'INSERT INTO collections (user_id, name, name_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, name_key) DO NOTHING',
-      userId, name, key, now - 175 * DAY, now - 175 * DAY,
-    );
-    collectionIds.set(name, db.get<{ id: number }>('SELECT id FROM collections WHERE user_id = ? AND name_key = ?', userId, key)!.id);
-  }
-
+  // Colecciones y etiquetas con los mismos helpers idempotentes que usan los servicios.
+  const taxonomyAt = now - 175 * DAY;
+  const collectionIds = new Map(spec.collections.map((name) => [name, ensureCollection(db, userId, name, taxonomyAt).id]));
   const tagIds = new Map<string, number>();
   const tagId = (name: string): number => {
     const key = tagKey(name);
-    const cached = tagIds.get(key);
-    if (cached !== undefined) return cached;
-    db.run('INSERT INTO tags (user_id, name, name_key, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, name_key) DO NOTHING', userId, name, key, now - 175 * DAY);
-    const id = db.get<{ id: number }>('SELECT id FROM tags WHERE user_id = ? AND name_key = ?', userId, key)!.id;
-    tagIds.set(key, id);
+    let id = tagIds.get(key);
+    if (id === undefined) tagIds.set(key, (id = ensureTags(db, userId, [{ name, key }], taxonomyAt)[0]!.id));
     return id;
   };
 
