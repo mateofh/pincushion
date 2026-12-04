@@ -1,10 +1,10 @@
-// Middleware global: request id, sesión, autorización por defecto denegada, origen, CSRF, borrador de
+// Middleware global: request id, sesión, autorización por defecto denegada, origen, cuerpo, CSRF, borrador de
 // formularios con sesión expirada (N5), cabeceras de seguridad y logs.
 import { defineMiddleware } from 'astro:middleware';
 import { randomUUID } from 'node:crypto';
 import { getApp } from './server/context.ts';
 import { lookupSession, sessionCookieName } from './server/auth/sessions.ts';
-import { safeReturnPath } from './server/http.ts';
+import { badBodyResponse, readFormBody, safeReturnPath } from './server/http.ts';
 import { safeEqual } from './server/crypto.ts';
 import { originAllowed, isMutating } from './server/security/origin.ts';
 import {
@@ -36,8 +36,6 @@ const TOKEN_AUTH = new Set(['/bookmarklet/guardar']);
 const NO_STORE_PREFIX = ['/bookmarklet', '/ajustes', '/entrar'];
 /** POST con sesión expirada que no merece borrador (no hay nada que conservar o es sensible). */
 const NO_DRAFT = new Set(['/salir', '/entrar']);
-/** Tope de cuerpo que se intenta leer para el borrador (el borrador en sí es ≤ 16 KB). */
-const DRAFT_BODY_MAX = 64 * 1024;
 
 function isPublic(path: string, dev: boolean): boolean {
   if (PUBLIC_EXACT.has(path)) return true;
@@ -144,20 +142,33 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       return forbidden();
     }
 
-    // 2. Autenticación: denegar por defecto.
+    // 2. Cuerpo: todo método mutante lleva un formulario legible y con tope de tamaño (también sin
+    //    Content-Length). Un cuerpo roto o enorme es un 400/413 controlado, nunca un 500 ni memoria sin límite.
+    let form: FormData | null = null;
+    if (mutating) {
+      const read = await readFormBody(ctx.request);
+      if (!read.ok) {
+        log.warn('body.rejected', { method, path, reason: read.reason });
+        return badBodyResponse(read.status, requestId);
+      }
+      form = read.form;
+    }
+
+    // 3. Autenticación: denegar por defecto.
     if (!ctx.locals.session && !isPublic(path, dev)) {
       const back = method === 'GET' ? path + ctx.url.search : (refererPath() ?? '/');
       const qs = new URLSearchParams({ next: safeReturnPath(back) });
       if (ctx.locals.sessionExpired) qs.set('expirada', '1');
       const target = `/entrar?${qs}`;
       if (isHtmx) return new Response(null, { status: 401, headers: { 'HX-Redirect': target } });
-      if (mutating && expiredUserId !== null && !NO_DRAFT.has(path)) await saveDraft(expiredUserId, safeReturnPath(back));
+      if (form && expiredUserId !== null && !NO_DRAFT.has(path)) saveDraft(form, expiredUserId, safeReturnPath(back));
       return new Response(null, { status: 303, headers: { Location: target } });
     }
 
-    // 3. CSRF en todo método mutante con sesión (salvo rutas con token propio).
+    // 4. CSRF en todo método mutante con sesión (salvo rutas con token propio).
     if (mutating && ctx.locals.session && !TOKEN_AUTH.has(path)) {
-      const sent = ctx.request.headers.get('x-csrf-token') ?? (await csrfFromBody());
+      const fromBody = form?.get('_csrf');
+      const sent = ctx.request.headers.get('x-csrf-token') ?? (typeof fromBody === 'string' ? fromBody : null);
       if (!sent || !safeEqual(sent, ctx.locals.csrf)) {
         log.warn('csrf.rejected', { method, path });
         return forbidden();
@@ -176,20 +187,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   /** N5: guarda el formulario (sin _csrf ni contraseñas) cifrado en una cookie corta para reenviarlo tras entrar. */
-  async function saveDraft(userId: number, from: string): Promise<void> {
-    const type = ctx.request.headers.get('content-type') ?? '';
-    if (!type.includes('application/x-www-form-urlencoded') && !type.includes('multipart/form-data')) return;
-    const length = Number(ctx.request.headers.get('content-length') ?? '0');
-    if (length > DRAFT_BODY_MAX) {
-      log.warn('draft.too_large', { path });
-      return;
-    }
-    let form: FormData;
-    try {
-      form = await ctx.request.clone().formData();
-    } catch {
-      return;
-    }
+  function saveDraft(form: FormData, userId: number, from: string): void {
     const fields = draftFields(form);
     if (!fields) {
       log.info('draft.skipped', { path, reason: 'vacío o mayor que ' + DRAFT_MAX_BYTES });
@@ -204,17 +202,6 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       exp: app.clock.now() + DRAFT_TTL_MS,
     });
     if (!writeDraftCookies(ctx.cookies, config, sealed)) log.warn('draft.too_large', { path });
-  }
-
-  async function csrfFromBody(): Promise<string | null> {
-    const type = ctx.request.headers.get('content-type') ?? '';
-    if (!type.includes('application/x-www-form-urlencoded') && !type.includes('multipart/form-data')) return null;
-    try {
-      const v = (await ctx.request.clone().formData()).get('_csrf');
-      return typeof v === 'string' ? v : null;
-    } catch {
-      return null;
-    }
   }
 
   function refererPath(): string | null {
