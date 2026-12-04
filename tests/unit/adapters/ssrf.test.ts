@@ -19,7 +19,7 @@ describe('BlockList', () => {
     (ip) => expect(isBlockedAddress(ip)).toBe(false),
   );
 
-  it.each(['::', '::1', '::127.0.0.1', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'fe80::1%eth0', 'febf::1', 'ff02::1', '64:ff9b::808:808', '64:ff9b::8.8.8.8', '2001:db8::1', '100::1'])(
+  it.each(['::', '::1', '::127.0.0.1', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'fe80::1%eth0', 'febf::1', 'ff02::1', '64:ff9b::808:808', '64:ff9b::8.8.8.8', '2001:db8::1', '100::1', '64:ff9b:1::7f00:1', 'fec0::1', '2001:0:4136:e378:8000:63bf:80ff:fffe', '::ffff:0:7f00:1'])(
     'bloquea IPv6 %s',
     (ip) => expect(isBlockedAddress(ip)).toBe(true),
   );

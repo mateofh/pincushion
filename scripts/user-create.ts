@@ -13,7 +13,7 @@ let values: { email?: string; password?: string; timezone?: string };
 try {
   ({ values } = parseArgs({ options: { email: { type: 'string' }, password: { type: 'string' }, timezone: { type: 'string', default: 'UTC' } } }));
 } catch (err) {
-  console.error(`${(err as Error).message}\nUso: npm run user:create -- --email tu@correo --password "…" [--timezone Europe/Madrid]`);
+  console.error(`${(err as Error).message}\nUso: npm run user:create -- --email tu@correo [--timezone Europe/Madrid] (la contraseña se pide sin eco)`);
   process.exit(1);
 }
 const email = (values.email ?? '').trim().toLowerCase();

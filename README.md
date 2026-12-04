@@ -32,7 +32,7 @@ npm run build
 npm start                  # http://localhost:4321
 ```
 
-Para desarrollo con recarga en caliente usa `npm run dev` en lugar de `build` + `start`. `npm run dev` y `npm start` toman `HOST` y `PORT` de `.env` (o del entorno); si cambias el puerto, ajusta también `APP_ORIGIN`. Si Astro deja el servidor de desarrollo en segundo plano (ocurre en entornos sin terminal interactiva), páralo con `npx astro dev stop`. Sin seed, crea tu usuario: `npm run user:create -- --email tu@correo.com --password 'una-contraseña-larga'`. No hay registro público: los usuarios se crean por línea de comandos. `user:create` pide una contraseña de 10 a 200 caracteres y acepta `--timezone Europe/Madrid` (por defecto `UTC`).
+Para desarrollo con recarga en caliente usa `npm run dev` en lugar de `build` + `start`. `npm run dev` y `npm start` toman `HOST` y `PORT` de `.env` (o del entorno); si cambias el puerto, ajusta también `APP_ORIGIN`. Si Astro deja el servidor de desarrollo en segundo plano (ocurre en entornos sin terminal interactiva), páralo con `npx astro dev stop`. Sin seed, crea tu usuario: `npm run user:create -- --email tu@correo.com` (pide la contraseña sin mostrarla; también la lee de la entrada estándar, p. ej. `… < archivo`. `--password '…'` sigue funcionando, pero queda en el historial de la shell). No hay registro público: los usuarios se crean por línea de comandos. `user:create` pide una contraseña de 10 a 200 caracteres y acepta `--timezone Europe/Madrid` (por defecto `UTC`).
 
 **Sobre `.env`.** Todos los comandos (`npm start`, `npm run dev`, `db:*`, `user:create`, `jobs:once`) leen `./.env` del directorio donde los ejecutas. Las variables que ya estén definidas en el entorno (por ejemplo, las de tu gestor de procesos) tienen prioridad sobre `.env`.
 
@@ -149,7 +149,7 @@ docker build -t pincushion .
 docker run -d -p 4321:4321 -v pincushion-data:/data \
   -e APP_SECRET="$(openssl rand -base64 48)" \
   -e APP_ORIGIN=https://enlaces.tu-dominio.es -e TRUST_PROXY=1 pincushion
-docker exec -it <contenedor> node --disable-warning=ExperimentalWarning scripts/user-create.ts --email tu@correo --password '…'
+docker exec -it <contenedor> node --disable-warning=ExperimentalWarning scripts/user-create.ts --email tu@correo
 docker exec <contenedor> node --disable-warning=ExperimentalWarning scripts/backup.ts --keep 7
 ```
 

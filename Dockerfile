@@ -3,7 +3,7 @@
 #   docker build -t pincushion .
 #   docker run -d -p 4321:4321 -v pincushion-data:/data \
 #     -e APP_SECRET="$(openssl rand -base64 48)" -e APP_ORIGIN=https://enlaces.tu-dominio.es -e TRUST_PROXY=1 pincushion
-#   docker exec -it <contenedor> node --disable-warning=ExperimentalWarning scripts/user-create.ts --email tu@correo --password '…'
+#   docker exec -it <contenedor> node --disable-warning=ExperimentalWarning scripts/user-create.ts --email tu@correo
 #   docker exec <contenedor> node --disable-warning=ExperimentalWarning scripts/backup.ts --keep 7
 # APP_SECRET es obligatorio en tiempo de ejecución (nunca se hornea en la imagen).
 

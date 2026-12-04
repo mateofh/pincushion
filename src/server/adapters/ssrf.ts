@@ -32,6 +32,10 @@ const V6_BLOCKED: [string, number][] = [
   ['fe80::', 10], // link-local
   ['ff00::', 8], // multicast
   ['64:ff9b::', 96], // NAT64
+  ['64:ff9b:1::', 48], // NAT64 local (RFC 8215)
+  ['fec0::', 10], // site-local (obsoleta)
+  ['2001::', 32], // Teredo
+  ['::ffff:0:0:0', 96], // IPv4 traducidas (SIIT)
   ['100::', 64], // discard-only
   ['2001:db8::', 32], // documentación
 ];

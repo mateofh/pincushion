@@ -32,7 +32,8 @@ let values = {
 const errors: Partial<Record<'title' | 'tags' | 'collection' | 'form', string>> = {};
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
+  // clone(): si luego hace falta Astro.rewrite('/404'), el cuerpo original sigue sin consumir.
+  const form = await Astro.request.clone().formData();
   values = {
     title: formString(form, 'title', 1000),
     tags: formString(form, 'tags', 2000),
