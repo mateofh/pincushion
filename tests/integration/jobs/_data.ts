@@ -1,9 +1,10 @@
-// Inserta enlaces directamente con SQL (los servicios son de otro stream).
+// Inserta enlaces directamente con SQL: las pruebas de la cola necesitan fijar estados de fetch, intentos y leases
+// que ningún servicio expone.
 import type { App } from '../../../src/server/context.ts';
+import { domainOf, normalizeUrl } from '../../../src/domain/url.ts';
 
 export interface BookmarkSeed {
   url?: string;
-  domain?: string;
   title?: string;
   titleSource?: 'page' | 'user' | 'fallback';
   description?: string;
@@ -21,12 +22,12 @@ export function insertBookmark(app: App, userId: number, s: BookmarkSeed = {}): 
   const now = app.clock.now();
   const url = s.url ?? `https://example.com/pagina-${++n}`;
   const u = new URL(url);
-  const domain = s.domain ?? u.hostname.replace(/^www\./, '');
+  const domain = domainOf(u);
   return app.db.run(
     `INSERT INTO bookmarks (user_id, url, normalized_url, domain, title, title_source, description, excerpt,
        fetch_status, fetch_attempts, next_attempt_at, lease_until, created_at, updated_at, trashed_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    userId, url, `${domain}${u.port ? ':' + u.port : ''}${u.pathname}${u.search}`, domain, s.title ?? domain, s.titleSource ?? 'fallback',
+    userId, url, normalizeUrl(u), domain, s.title ?? domain, s.titleSource ?? 'fallback',
     s.description ?? '', s.excerpt ?? '', s.status ?? 'pending', s.attempts ?? 0,
     s.nextAttemptAt === undefined ? now : s.nextAttemptAt, s.leaseUntil ?? null, now, now, s.trashedAt ?? null,
   ).lastInsertRowid;
