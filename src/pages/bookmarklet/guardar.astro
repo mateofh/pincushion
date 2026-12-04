@@ -9,7 +9,7 @@ import { bookmarkService } from '../../server/services/bookmarks.ts';
 import { runInline } from '../../server/jobs/worker.ts';
 import { InvalidUrlError, unsavableReason } from '../../domain/url.ts';
 import { clientIp, hit, tooManyMessage } from '../../server/security/rate-limit.ts';
-import { formString, seeOther, setFlash } from '../../server/http.ts';
+import { formDataOrNull, formString, seeOther, setFlash } from '../../server/http.ts';
 
 const { app, user, requestId } = Astro.locals;
 type Outcome =
@@ -21,8 +21,12 @@ type Outcome =
   | { kind: 'saved'; created: boolean };
 let outcome: Outcome = { kind: 'shell' };
 
-if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
+const form = Astro.request.method === 'POST' ? await formDataOrNull(Astro.request) : null;
+if (Astro.request.method === 'POST' && !form) {
+  // Cuerpo ilegible: error controlado, sin tocar el token ni la biblioteca.
+  outcome = { kind: 'unsavable', message: 'No pudimos leer lo que envió el bookmarklet. Vuelve a pulsarlo en la página que quieras guardar.' };
+  Astro.response.status = 400;
+} else if (form) {
   const token = formString(form, 't', 100);
   const url = formString(form, 'u', 2100);
   const title = formString(form, 'ti', 400);

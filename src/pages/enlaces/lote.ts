@@ -5,7 +5,7 @@ import type { APIRoute } from 'astro';
 import { bookmarkService } from '../../server/services/bookmarks.ts';
 import { collectionService } from '../../server/services/collections.ts';
 import { tagService } from '../../server/services/tags.ts';
-import { formString, safeReturnPath, seeOther, setFlash, type Flash } from '../../server/http.ts';
+import { badBodyResponse, formDataOrNull, formString, safeReturnPath, seeOther, setFlash, type Flash } from '../../server/http.ts';
 import { parseId } from '../../domain/authz.ts';
 import { parseIds } from '../../components/library/ids.ts';
 import { isValidationError } from '../../domain/errors.ts';
@@ -19,7 +19,8 @@ const ACCIONES = new Set(['etiquetar', 'quitar-etiqueta', 'mover', 'favorito', '
 export const POST: APIRoute = async ({ request, locals, cookies }) => {
   const { app, user } = locals;
   const userId = user!.id;
-  const form = await request.clone().formData();
+  const form = await formDataOrNull(request.clone());
+  if (!form) return badBodyResponse(400, locals.requestId);
   const volver = safeReturnPath(formString(form, 'volver', 1000), '/');
   const accion = formString(form, 'accion', 30);
   const requested = parseIds(form.getAll('ids'));

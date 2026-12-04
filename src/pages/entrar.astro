@@ -4,7 +4,7 @@
 import App from '../layouts/App.astro';
 import { attemptLogin } from '../server/auth/login.ts';
 import { sessionCookieName, setSessionCookie } from '../server/auth/sessions.ts';
-import { formString, safeReturnPath, seeOther } from '../server/http.ts';
+import { formDataOrNull, formString, safeReturnPath, seeOther } from '../server/http.ts';
 import { clientIp, tooManyMessage } from '../server/security/rate-limit.ts';
 import { clearDraftCookies, takeValidDraft, type Draft } from '../server/security/draft.ts';
 
@@ -21,8 +21,8 @@ let draft: Draft | null = null;
 if (user) {
   if (method === 'POST') {
     // Con sesión solo se admite descartar el borrador (el middleware ya validó el CSRF).
-    const form = await Astro.request.formData();
-    if (formString(form, 'accion', 20) === 'descartar') {
+    const form = await formDataOrNull(Astro.request);
+    if (form && formString(form, 'accion', 20) === 'descartar') {
       const d = takeValidDraft(Astro.cookies, config, user.id, app.clock.now());
       clearDraftCookies(Astro.cookies, config);
       return seeOther(d?.next ?? next);
@@ -33,10 +33,12 @@ if (user) {
   draft = takeValidDraft(Astro.cookies, config, user.id, app.clock.now());
   if (!draft) return Astro.redirect(next, 303);
 } else if (method === 'POST') {
-  const form = await Astro.request.formData();
+  // Un cuerpo que no es un formulario válido es un error del cliente (400) con el formulario y un mensaje, no un 500.
+  const form = (await formDataOrNull(Astro.request)) ?? new FormData();
+  const unreadable = !form.has('email') && !form.has('password');
   email = formString(form, 'email', 254).trim();
   const target = safeReturnPath(formString(form, 'next', 1000));
-  const result = await attemptLogin(app, {
+  const result = unreadable ? ({ kind: 'missing' } as const) : await attemptLogin(app, {
     email,
     password: formString(form, 'password', 200),
     ip: clientIp(Astro),
@@ -55,7 +57,7 @@ if (user) {
     Astro.response.headers.set('Retry-After', String(result.retryAfterS));
   } else {
     error = result.kind === 'missing' ? 'Escribe tu email y tu contraseña.' : 'El email o la contraseña no coinciden.';
-    Astro.response.status = 422;
+    Astro.response.status = unreadable ? 400 : 422;
   }
 }
 

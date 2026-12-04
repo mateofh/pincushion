@@ -76,7 +76,7 @@ test('N5: con HTMX y la sesión expirada responde 401 + HX-Redirect', async ({ s
   expect(res.headers()['hx-redirect']).toMatch(/^\/entrar\?next=.*expirada=1/);
 });
 
-for (const evil of ['//evil.com', 'https://evil.com/x', 'javascript:alert(1)', '/\\evil.com', '%2F%2Fevil.com']) {
+for (const evil of ['//evil.com', 'https://evil.com/x', 'javascript:alert(1)', '/\\evil.com', '%2F%2Fevil.com', '/.//evil.com', '/a/..//evil.com']) {
   test(`N7: next malicioso ${evil} se ignora y lleva a /`, async ({ page, owner }) => {
     await page.goto(`/entrar?next=${encodeURIComponent(evil)}`);
     await fillLogin(page, owner.email, owner.password);

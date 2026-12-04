@@ -18,6 +18,15 @@ describe('safeReturnPath', () => {
     '/ok\u0000',
     '/ok\r\nSet-Cookie: x=1',
     '/\tevil',
+    '/ok\u007f',
+    // Segmentos de punto: se normalizan a //evil.com (redirección abierta) y deben rechazarse.
+    '/.//evil.com',
+    '/..//evil.com',
+    '/a/..//evil.com',
+    '/a/b/../..//evil.com/x?y=1',
+    '/%2e//evil.com',
+    '/%2E%2E//evil.com',
+    '/.%2e//evil.com',
     '',
     'a'.repeat(1001),
   ])('rechaza %j', (v) => {
@@ -29,6 +38,15 @@ describe('safeReturnPath', () => {
     expect(out.startsWith('//')).toBe(false);
     expect(new URL(out, 'https://app.test').origin).toBe('https://app.test');
     expect(safeReturnPath('%2F%2Fevil.com')).toBe('/');
+  });
+
+  it('nada de lo que devuelve resuelve a otro origen (fuzz con segmentos de punto y barras)', () => {
+    const parts = ['', '.', '..', '%2e', '%2e%2e', 'a', '/', '//', 'evil.com', '%2F', '@evil.com'];
+    for (const a of parts) for (const b of parts) for (const c of parts) {
+      const out = safeReturnPath(`/${a}/${b}/${c}`);
+      expect(out.startsWith('//'), out).toBe(false);
+      expect(new URL(out, 'https://app.test').origin).toBe('https://app.test');
+    }
   });
 
   it('acepta rutas internas con query y fragmento', () => {
