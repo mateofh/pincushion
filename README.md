@@ -32,7 +32,7 @@ npm run build
 npm start                  # http://localhost:4321
 ```
 
-Para desarrollo con recarga en caliente usa `npm run dev` en lugar de `build` + `start`. Sin seed, crea tu usuario: `npm run user:create -- --email tu@correo.com --password 'una-contraseña-larga'`. No hay registro público: los usuarios se crean por línea de comandos. `user:create` pide una contraseña de 10 a 200 caracteres y acepta `--timezone Europe/Madrid` (por defecto `UTC`).
+Para desarrollo con recarga en caliente usa `npm run dev` en lugar de `build` + `start`. **Ojo con el puerto**: `npm run dev` toma `HOST` y `PORT` del *entorno* (los lee `astro.config.mjs` antes de que se cargue `.env`), así que un `PORT` que solo esté en `.env` se ignora y Astro escucha en `127.0.0.1:4321`; si usas otro puerto, pásalo también por entorno (`PORT=4440 npm run dev`) y ajusta `APP_ORIGIN`. Si Astro deja el servidor en segundo plano (ocurre en entornos sin terminal interactiva), páralo con `npx astro dev stop`. `npm start` sí lee el puerto de `.env`. Sin seed, crea tu usuario: `npm run user:create -- --email tu@correo.com --password 'una-contraseña-larga'`. No hay registro público: los usuarios se crean por línea de comandos. `user:create` pide una contraseña de 10 a 200 caracteres y acepta `--timezone Europe/Madrid` (por defecto `UTC`).
 
 **Sobre `.env`.** Todos los comandos (`npm start`, `npm run dev`, `db:*`, `user:create`, `jobs:once`) leen `./.env` del directorio donde los ejecutas. Las variables que ya estén definidas en el entorno (por ejemplo, las de tu gestor de procesos) tienen prioridad sobre `.env`.
 
@@ -40,7 +40,7 @@ Para desarrollo con recarga en caliente usa `npm run dev` en lugar de `build` + 
 
 ## Variables de entorno
 
-Se leen y validan una sola vez al arrancar (`src/server/config.ts`); un valor inválido detiene el arranque con el mensaje "Configuración inválida: …". Los booleanos aceptan `0`, `1`, `true` o `false`. Hay un ejemplo comentado en [`.env.example`](.env.example) con las 14 variables.
+Se leen y validan una sola vez al arrancar (`src/server/config.ts`); un valor inválido detiene el arranque con el mensaje "Configuración inválida: …". Los booleanos aceptan `0`, `1`, `true` o `false`. Hay un ejemplo comentado en [`.env.example`](.env.example) con las variables que documenta esta tabla (más `SCREENSHOTS` y `CHROMIUM_PATH`, ajustes opcionales que se documentarán con la etapa visual).
 
 | Variable | Por defecto | Para qué sirve |
 |---|---|---|
@@ -116,7 +116,7 @@ El guion completo de pruebas con personas está en [docs/pruebas-ux.md](docs/pru
 | `npm run test:ux` | Build + **solo** los tests etiquetados `@nocturno` (`NOCTURNO=1 playwright test --grep @nocturno`): presupuestos de rendimiento de la Biblioteca y la búsqueda, y capturas de todas las pantallas a 360, 768, 1024 y 1440 px en `test-results/visual/`. Las `@nocturno` quedan excluidas de `npm test`/`test:e2e`. |
 | `npm run check` | Solo `astro check`. |
 
-`npm run test:unit` incluye también las pruebas de integración (`tests/integration/`, con base de datos aislada). Playwright se ejecuta con `--trace off`; el reporte HTML queda en `playwright-report/`. El e2e levanta su propia app (puerto 4410, configurable con `E2E_APP_PORT`) y un sitio de fixtures en `localhost:4411` (`E2E_SITE_PORT`), sin internet, con una base de datos propia en `test-results/`. Necesita Chromium: `npx playwright install chromium`. Solo se prueba automáticamente en Chromium; Firefox y Safari van en la [guía manual](docs/pruebas-ux.md). La trazabilidad requisito → prueba está en [docs/trazabilidad.md](docs/trazabilidad.md).
+`npm run test:unit` incluye también las pruebas de integración (`tests/integration/`, con base de datos aislada). Playwright se ejecuta con `--trace off`; el reporte HTML queda en `playwright-report/`. El e2e levanta su propia app (puerto 4410, configurable con `E2E_APP_PORT`) y un sitio de fixtures en `localhost:4411` (`E2E_SITE_PORT`), sin internet, con una base de datos propia en `test-results/`. Necesita un Chromium que Playwright encuentre: en una máquina nueva ejecuta antes `npx playwright install chromium` (requiere red; en la revisión de "developer nuevo" se probó en un sistema con Chromium ya instalado, donde los 390 tests pasaron sin ese paso). Solo se prueba automáticamente en Chromium; Firefox y Safari van en la [guía manual](docs/pruebas-ux.md). La trazabilidad requisito → prueba está en [docs/trazabilidad.md](docs/trazabilidad.md).
 
 ## Despliegue
 
