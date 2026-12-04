@@ -88,7 +88,10 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const { config } = app;
   const dev = import.meta.env.DEV;
   const incomingId = ctx.request.headers.get('x-request-id');
-  const requestId = incomingId && /^[A-Za-z0-9-]{8,64}$/.test(incomingId) ? incomingId : randomUUID();
+  // En un Astro.rewrite (p. ej. a /404) el middleware se vuelve a ejecutar con los mismos locals: se conserva el id
+  // para que el "Código de referencia" de la página coincida con el X-Request-Id de la respuesta.
+  const requestId =
+    ctx.locals.requestId || (incomingId && /^[A-Za-z0-9-]{8,64}$/.test(incomingId) ? incomingId : randomUUID());
   const path = ctx.url.pathname;
   const method = ctx.request.method;
 

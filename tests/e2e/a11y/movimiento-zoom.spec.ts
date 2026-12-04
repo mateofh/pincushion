@@ -46,7 +46,9 @@ test.describe('zoom 200 % (viewport de 640 px con escala 2)', () => {
       const res = await page.goto(ruta);
       expect(res!.status()).toBe(200);
       await noHorizontalScroll(page, ruta);
-      await expect(page.getByRole('link', { name: 'Guardar enlace' })).toBeVisible();
+      // En /guardar ya estás guardando: en pantallas estrechas el botón flotante se oculta a propósito.
+      if (ruta === '/guardar') await expect(page.getByRole('link', { name: 'Guardar enlace' })).toBeHidden();
+      else await expect(page.getByRole('link', { name: 'Guardar enlace' })).toBeVisible();
     });
   }
 });

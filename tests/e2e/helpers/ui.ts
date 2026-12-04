@@ -55,7 +55,7 @@ export async function tapTargetsAtLeast(page: Page, min = 44, opts: { scope?: st
 
 /** axe-core (WCAG 2.x A/AA): cero violaciones serias o críticas. `incluir`/`excluir` acotan el análisis. */
 export async function expectNoSeriousAxe(page: Page, opts: { label?: string; include?: string; exclude?: string[] } = {}): Promise<void> {
-  let axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  let axe = new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
   if (opts.include) axe = axe.include(opts.include);
   for (const ex of opts.exclude ?? []) axe = axe.exclude(ex);
   const { violations } = await axe.analyze();
@@ -85,6 +85,8 @@ export async function focusIndicator(page: Page): Promise<FocusInfo> {
     if (!ok && el instanceof HTMLInputElement) {
       const label = el.labels?.[0] ?? el.closest('label');
       ok = Boolean(label && shows(label)) || Boolean(el.nextElementSibling && shows(el.nextElementSibling));
+      // Campos compuestos (p. ej. etiquetas con chips): el anillo lo pinta el contenedor con :focus-within.
+      if (!ok && el.parentElement?.matches(':focus-within')) ok = shows(el.parentElement);
     }
     if (!ok && el.matches('summary, [role=button]')) ok = shows(el);
     return { tag: el.tagName.toLowerCase(), name: (el.getAttribute('aria-label') ?? el.textContent ?? el.getAttribute('name') ?? '').trim().slice(0, 40), visible: ok };

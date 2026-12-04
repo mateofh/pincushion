@@ -75,6 +75,8 @@ test('J3 solo teclado: "/" enfoca el buscador, Enter busca y se abre el resultad
     { url: 'https://example.com/nube', title: 'Cuaderno de nubes', excerpt: 'Una frase memorable sobre nube de algodón en primavera' },
     { url: 'https://example.com/otro', title: 'Otro enlace sin relación' },
   ]);
+  // El enlace abre example.com en otra pestaña: se sirve en local para no depender de la red.
+  await context.route('https://example.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>nube</title>' }));
   await page.goto('/ajustes');
   await page.locator('body').press('/');
   await expect(page.locator('#q-global')).toBeFocused();

@@ -18,12 +18,24 @@ test('vacío: filtros sin resultados ofrecen Quitar filtros', async ({ signedIn:
   await expect(page.locator('article[data-bookmark-id]')).toHaveCount(2);
 });
 
-test('validación: lote sin selección @sin-js', async ({ signedIn: page, owner }) => {
+test('validación: lote sin selección @sin-js @solo-sin-js', async ({ signedIn: page, owner }) => {
   seedMany(owner, 2);
   await page.goto('/?vista=lista&orden=titulo');
   await page.getByRole('button', { name: 'Mover a la papelera' }).click();
   await expect(page.locator('#flash')).toContainText('Selecciona al menos un enlace');
   await expect(page).toHaveURL(/vista=lista&orden=titulo/);
+});
+
+test('con JS la barra de lote solo aparece con selección y anuncia cuántos hay', async ({ signedIn: page, owner }) => {
+  seedMany(owner, 2);
+  await page.goto('/?vista=lista&orden=titulo');
+  const barra = page.locator('form#bulk');
+  await expect(barra).toBeHidden();
+  await page.getByRole('checkbox').first().check();
+  await expect(barra).toBeVisible();
+  await expect(barra.locator('[data-bulk-count]')).toHaveText('1 seleccionado');
+  await page.getByRole('checkbox').first().uncheck();
+  await expect(barra).toBeHidden();
 });
 
 test('éxito: papelera en lote con Deshacer @sin-js', async ({ signedIn: page, owner }) => {

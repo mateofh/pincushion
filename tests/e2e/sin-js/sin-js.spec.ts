@@ -29,7 +29,7 @@ test('sin JS: Guardar en dos pasos (Obtener datos → Guardar) [requiere: guarda
   await expect(page.getByLabel('URL')).toHaveValue(`${SITE_URL}/articulo`);
   await expect(page.getByText(/Datos obtenidos de localhost/)).toBeVisible();
   // Paso 2: guardar con etiquetas
-  await page.getByLabel('Etiquetas').fill('cocina, pan');
+  await page.getByLabel('Etiquetas', { exact: true }).fill('cocina, pan');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.locator('#flash').filter({ hasText: 'Enlace guardado' })).toBeVisible();
   const row = e2eDb().get<{ title: string; id: number }>('SELECT id, title FROM bookmarks WHERE user_id = ?', owner.id)!;
@@ -98,7 +98,7 @@ test('sin JS: Buscar por la barra global y abrir el resultado (J3) [requiere: bu
     { url: 'https://example.com/b2', title: 'Otro sin relación' },
   ]);
   await page.goto('/');
-  await page.getByRole('search').getByLabel('Buscar en tus enlaces').fill('nube de algodón');
+  await page.getByRole('search', { name: 'Buscar en tus enlaces' }).getByLabel('Buscar en tus enlaces').fill('nube de algodón');
   await page.keyboard.press('Enter'); // el formulario GET se envía sin JS
   await expect(page).toHaveURL(/\/buscar\?q=nube/);
   await expect(page.getByRole('region', { name: 'Resultados' }).locator('article[data-bookmark-id]')).toHaveCount(1);
@@ -112,7 +112,7 @@ test('sin JS: editar un enlace y volver con confirmación [requiere: biblioteca]
   const [a] = seedBookmarks(owner, [{ url: 'https://example.com/ed', title: 'Título original', tags: ['uno'] }]);
   await page.goto(`/enlaces/${a.id}`);
   await page.getByLabel('Título').fill('Título editado sin JS');
-  await page.getByLabel('Etiquetas').fill('uno, dos');
+  await page.getByLabel('Etiquetas', { exact: true }).fill('uno, dos');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.locator('#flash')).toBeVisible();
   const row = e2eDb().get<{ title: string }>('SELECT title FROM bookmarks WHERE id = ?', a.id)!;
@@ -137,15 +137,17 @@ test('sin JS: papelera, Deshacer, restaurar y eliminar con confirmación [requie
 
   await page.locator(`article[data-bookmark-id="${b.id}"]`).getByRole('button', { name: /papelera/i }).click();
   await page.goto('/papelera');
-  await expect(page.getByText(/30 días/)).toBeVisible();
+  await expect(page.getByText(/Se eliminan solos 30 días/)).toBeVisible();
   await page.locator(`article[data-bookmark-id="${b.id}"]`).getByRole('button', { name: 'Restaurar' }).click();
   await expect(page.locator('#flash')).toBeVisible();
 
+  await page.goto('/');
   await page.locator(`article[data-bookmark-id="${b.id}"]`).getByRole('button', { name: /papelera/i }).click();
   await page.goto('/papelera');
   await page.locator(`article[data-bookmark-id="${b.id}"]`).getByRole('link', { name: /Eliminar/ }).click();
-  await expect(page.getByText(/para siempre/)).toBeVisible();
-  await page.getByRole('button', { name: /Eliminar definitivamente/ }).click();
+  await expect(page.getByRole('heading', { name: /para siempre/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Eliminar para siempre' }).click();
+  await expect(page.locator('#flash')).toBeVisible();
   expect(e2eDb().get<{ n: number }>('SELECT COUNT(*) AS n FROM bookmarks WHERE id = ?', b.id)!.n).toBe(0);
 });
 

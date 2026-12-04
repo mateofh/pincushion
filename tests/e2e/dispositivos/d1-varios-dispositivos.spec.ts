@@ -19,7 +19,7 @@ test('D1: guardar en el teléfono se ve en el escritorio y editar en uno se ve e
 
   await esc.reload();
   await esc.goto('/');
-  await expect(esc.getByRole('link', { name: 'Receta desde el móvil' })).toBeVisible();
+  await expect(esc.getByRole('link', { name: /^Receta desde el móvil/ })).toBeVisible();
 
   // Editar en el escritorio (re-guardar la misma URL con otro título) se ve en el teléfono.
   await esc.goto('/guardar?url=' + encodeURIComponent(`${SITE_URL}/articulo`));
@@ -29,7 +29,7 @@ test('D1: guardar en el teléfono se ve en el escritorio y editar en uno se ve e
   await expect(esc.locator('#flash')).toContainText('Enlace actualizado');
 
   await tel.goto('/');
-  await expect(tel.getByRole('link', { name: 'Receta editada en el escritorio' })).toBeVisible();
+  await expect(tel.getByRole('link', { name: /^Receta editada en el escritorio/ })).toBeVisible();
   expect(rowsOf(owner)).toHaveLength(1);
   await phone.close();
   await desk.close();
