@@ -2,7 +2,7 @@
 
 Guía para quien administra una instancia. Todo el estado vive en **un archivo SQLite** (`DATABASE_PATH`, con modo WAL: junto a él aparecen `-wal` y `-shm`). Los favicons también están dentro de la DB, así que una copia de ese archivo es una copia completa.
 
-Los comandos de esta guía se ejecutaron en un clon limpio. Recuerda que `npm run db:backup` y `npm run db:restore` solo leen `DATABASE_PATH` del entorno (no de `.env`): si usas una ruta distinta de `./data/pincushion.db`, expórtala antes.
+Los comandos de esta guía se ejecutaron en un clon limpio. Todos los scripts (`db:backup`, `db:restore`, `db:migrate`, `jobs:once`…) leen `DATABASE_PATH` de `./.env` del directorio donde los ejecutas; una variable ya exportada en el entorno tiene prioridad.
 
 ## Backup
 
@@ -75,7 +75,7 @@ Las sesiones y el token del bookmarklet viven en la DB: tras restaurar, vuelven 
 | Eventos de auditoría (login ok/fallido, sesiones revocadas, token rotado, contraseña cambiada) | 365 días | Mantenimiento. La tabla es inmutable: no admite UPDATE. |
 | Favicons | Mientras haya enlaces de ese dominio | Se purgan cuando no queda ningún enlace del dominio, y en cascada al borrar un usuario. |
 
-El mantenimiento corre cada hora dentro del proceso (si `JOBS_INLINE_WORKER=1`); también puedes lanzarlo una vez con `npm run jobs:once`, que además procesa la cola de metadatos vencida (recuerda exportar el entorno: ese script no lee `.env`) e imprime un resumen (`trashedPurged`, `sessionsPurged`…). Ejecutado en un clon limpio, purgó el enlace de la papelera de más de 30 días que trae el seed. No se borran copias de seguridad automáticamente (salvo la rotación de `db:backup`).
+El mantenimiento corre cada hora dentro del proceso (si `JOBS_INLINE_WORKER=1`); también puedes lanzarlo una vez con `npm run jobs:once`, que además procesa la cola de metadatos vencida (lee `./.env` como el resto de scripts) e imprime un resumen (`trashedPurged`, `sessionsPurged`…). Ejecutado en un clon limpio, purgó el enlace de la papelera de más de 30 días que trae el seed. No se borran copias de seguridad automáticamente (salvo la rotación de `db:backup`).
 
 ## Salud: `/healthz`
 
