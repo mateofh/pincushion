@@ -275,3 +275,17 @@ mark {
 [hidden] {
   display: none !important;
 }
+
+/* Con selección (JS) la barra de lote queda fija abajo: se reserva espacio para que no tape
+   el final de la lista ni la paginación, y en móvil cede su sitio al botón flotante "Guardar enlace". */
+body[data-selecting] main {
+  padding-bottom: 140px;
+}
+@media (max-width: 720px) {
+  body[data-selecting] main {
+    padding-bottom: 300px;
+  }
+  body[data-selecting] .save-cta {
+    display: none;
+  }
+}

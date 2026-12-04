@@ -145,8 +145,8 @@ const options = [
       position: fixed;
       left: var(--s-3);
       right: var(--s-3);
-      /* por encima del botón "Guardar enlace" del layout (52 px + 16 px + aire) */
-      bottom: calc(var(--s-4) + 52px + var(--s-3) + env(safe-area-inset-bottom));
+      /* con selección, el botón flotante "Guardar enlace" se oculta (global.css) y la barra ocupa su sitio */
+      bottom: calc(var(--s-3) + env(safe-area-inset-bottom));
       z-index: 15;
       margin: 0;
       flex-direction: column;
@@ -168,8 +168,9 @@ const options = [
       min-width: 0;
       width: auto;
     }
+    /* El selector de colección ocupa su propia fila para que se lea "Elige colección…" entera. */
     .grp :global(.field) {
-      flex: 1 1 10ch;
+      flex: 1 1 100%;
       min-width: 0;
     }
     .grp :global(.field select) {
@@ -191,6 +192,7 @@ const options = [
     bar.dataset.enhanced = 'true';
     const n = boxes().filter((b) => b.checked).length;
     bar.dataset.count = String(n);
+    document.body.toggleAttribute('data-selecting', n > 0);
     out.textContent = n === 0 ? 'Ningún enlace seleccionado' : n === 1 ? '1 seleccionado' : `${n} seleccionados`;
   };
 

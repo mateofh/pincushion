@@ -27,6 +27,45 @@ const busyHost = (e: Event): HTMLElement | null => {
 document.body.addEventListener('htmx:beforeRequest', (e) => busyHost(e)?.setAttribute('aria-busy', 'true'));
 document.body.addEventListener('htmx:afterRequest', (e) => busyHost(e)?.removeAttribute('aria-busy'));
 
+// Foco tras un intercambio HTMX: si la acción sustituye o elimina el control que tenía el foco, el foco caería en
+// <body> (y el siguiente Tab empezaría de nuevo por "Saltar al contenido"). Se devuelve al mismo control si sigue
+// ahí y es visible; si no (enlace a la papelera, lote), al aviso de resultado, cuyo botón "Deshacer" queda a un Tab.
+interface FocusMemo {
+  action: string | null;
+  name: string | null;
+  value: string | null;
+  cls: string;
+}
+let memo: FocusMemo | null = null;
+document.body.addEventListener('htmx:beforeRequest', (e) => {
+  const form = (e.target as HTMLElement | null)?.closest('form');
+  const active = document.activeElement;
+  memo = null;
+  if (!form || !(active instanceof HTMLButtonElement) || !form.contains(active)) return;
+  memo = { action: form.getAttribute('action'), name: active.getAttribute('name'), value: active.getAttribute('value'), cls: active.className };
+});
+document.body.addEventListener('htmx:afterSettle', () => {
+  const m = memo;
+  memo = null;
+  if (!m) return;
+  // Un tick después, para que otros manejadores (p. ej. la barra de lote, que se oculta sin selección) ya hayan actuado.
+  window.setTimeout(() => restoreFocus(m), 0);
+});
+function restoreFocus(m: FocusMemo): void {
+  const active = document.activeElement;
+  if (active && active !== document.body) return;
+  const same = Array.from(document.querySelectorAll<HTMLFormElement>('form'))
+    .filter((f) => f.getAttribute('action') === m.action)
+    .flatMap((f) => Array.from(f.querySelectorAll<HTMLButtonElement>('button')))
+    .find((b) => b.className === m.cls && b.getAttribute('name') === m.name && b.getAttribute('value') === m.value);
+  const visible = (el: HTMLElement) => el.getClientRects().length > 0;
+  const target = same && visible(same) ? same : document.querySelector<HTMLElement>('#flash [data-flash], #flash .flash');
+  if (target) {
+    if (!target.hasAttribute('tabindex') && !(target instanceof HTMLButtonElement)) target.tabIndex = -1;
+    target.focus();
+  }
+}
+
 /** Fallo de una petición HTMX: aviso visible (en #flash) y anunciado; el formulario normal sigue disponible. */
 function fail(e: Event, message: string): void {
   busyHost(e)?.removeAttribute('aria-busy');
