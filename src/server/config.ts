@@ -1,11 +1,26 @@
 // Configuración leída y validada una sola vez desde el entorno.
 import { z } from 'astro/zod';
 
+/** Valor de ejemplo de `.env.example`: es público, así que nunca vale como secreto (en ningún entorno). */
+export const EXAMPLE_APP_SECRET = 'cambia-esto-por-un-secreto-largo-de-al-menos-32-caracteres';
+
+/** true si el secreto es el de ejemplo (o una variante suya que empiece por "cambia-esto"). */
+export function isPlaceholderSecret(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  return v === EXAMPLE_APP_SECRET || v.startsWith('cambia-esto');
+}
+
 const bool = z.enum(['0', '1', 'true', 'false']).transform((v) => v === '1' || v === 'true');
 
 const schema = z.object({
   APP_ORIGIN: z.string().url().default('http://localhost:4321'),
-  APP_SECRET: z.string().min(32, 'APP_SECRET debe tener al menos 32 caracteres'),
+  APP_SECRET: z
+    .string()
+    .min(32, 'APP_SECRET debe tener al menos 32 caracteres')
+    .refine((v) => !isPlaceholderSecret(v), {
+      message:
+        'APP_SECRET sigue siendo el valor de ejemplo de .env.example (es público). Genera uno propio, p. ej. con: node -e "console.log(require(\'node:crypto\').randomBytes(32).toString(\'base64url\'))"',
+    }),
   DATABASE_PATH: z.string().min(1).default('./data/pincushion.db'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4321),
   HOST: z.string().default('127.0.0.1'),
