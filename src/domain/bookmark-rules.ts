@@ -27,13 +27,6 @@ export function cleanText(s: string | undefined, max: number, field: string, mul
   return v;
 }
 
-/** Recorta (sin lanzar) a `max` caracteres, para textos que vienen de páginas ajenas (título, excerpt). */
-export function truncateText(s: string, max: number): string {
-  if (charLength(s) <= max) return s;
-  const chars = [...s].slice(0, max);
-  return chars.join('').trimEnd();
-}
-
 export function collectionKey(name: string): string {
   return singleLine(name).toLocaleLowerCase('es');
 }

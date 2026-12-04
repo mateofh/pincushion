@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadConfig } from '../src/server/config.ts';
 import { openDb, migrate, pendingMigrations } from '../src/server/db/sqlite.ts';
+import { fileTimestamp, sqlString } from './lib/sqlite-files.ts';
 
 const config = loadConfig();
 const existed = existsSync(config.DATABASE_PATH);
@@ -14,8 +15,8 @@ if (pending.length === 0) {
   if (existed) {
     const dir = join(dirname(config.DATABASE_PATH), 'backups');
     mkdirSync(dir, { recursive: true });
-    const file = join(dir, `pre-migrate-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
-    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+    const file = join(dir, `pre-migrate-${fileTimestamp()}.db`);
+    db.exec(`VACUUM INTO ${sqlString(file)}`);
     console.log(`Copia de seguridad: ${file}`);
   }
   const done = migrate(db);

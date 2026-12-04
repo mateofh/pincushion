@@ -17,7 +17,7 @@ import type {
 import { InvalidUrlError, domainOf, normalizeUrl, parseUserUrl } from '../../domain/url.ts';
 import { LIMITS, PAGE_SIZE, clampLimit, cleanText, decodeCursor, encodeCursor, mergeOnDuplicate, type TitleSource } from '../../domain/bookmark-rules.ts';
 import { parseTags } from '../../domain/tags.ts';
-import { ValidationError } from '../../domain/errors.ts';
+import { ValidationError, withField } from '../../domain/errors.ts';
 import { manualRetry } from '../../domain/fetch-state.ts';
 import { BOOKMARK_COLUMNS, BOOKMARK_JOINS, IDS_IN, getBookmark, hydrate, idsParam, libraryFilters, loadTags, type BookmarkRow } from '../repos/bookmark-rows.ts';
 import { ensureCollection, ensureTags, findCollection, linkTags } from '../repos/taxonomy.ts';
@@ -313,13 +313,7 @@ export function bookmarkService(app: App): BookmarkService {
     return db.transaction(() => {
       switch (action.kind) {
         case 'add-tag': {
-          let parsed;
-          try {
-            parsed = parseTags(action.tag);
-          } catch (err) {
-            if (err instanceof ValidationError) throw new ValidationError('tag', err.message);
-            throw err;
-          }
+          const parsed = withField('tag', () => parseTags(action.tag));
           if (parsed.length === 0) throw new ValidationError('tag', 'Escribe una etiqueta.');
           if (parsed.length > 1) throw new ValidationError('tag', 'Añade una sola etiqueta (sin comas).');
           const [tag] = ensureTags(db, userId, parsed, now);

@@ -9,7 +9,6 @@ import {
   decodeCursor,
   encodeCursor,
   mergeOnDuplicate,
-  truncateText,
   validateCollectionName,
   type ExistingFields,
 } from '../../../src/domain/bookmark-rules.ts';
@@ -49,14 +48,6 @@ describe('cleanText', () => {
   });
   it('mide después de limpiar', () => {
     expect(cleanText(`  ${'x'.repeat(10)}   `, 10, 'x')).toBe('x'.repeat(10));
-  });
-});
-
-describe('truncateText', () => {
-  it('recorta por caracteres sin partir emojis', () => {
-    expect(truncateText('abc', 5)).toBe('abc');
-    expect(truncateText('🍞🍞🍞', 2)).toBe('🍞🍞');
-    expect(truncateText('hola mundo', 5)).toBe('hola');
   });
 });
 

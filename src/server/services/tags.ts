@@ -2,7 +2,7 @@
 import type { App } from '../context.ts';
 import type { TagRef, TagService, TagSummary } from '../contracts.ts';
 import { parseTags } from '../../domain/tags.ts';
-import { ValidationError } from '../../domain/errors.ts';
+import { ValidationError, withField } from '../../domain/errors.ts';
 
 export function tagService(app: App): TagService {
   const db = app.db;
@@ -24,13 +24,7 @@ export function tagService(app: App): TagService {
 
   function rename(userId: number, id: number, rawName: string): TagRef | null {
     if (!Number.isSafeInteger(id)) return null;
-    let parsed;
-    try {
-      parsed = parseTags(rawName); // una cadena: una coma separaría etiquetas
-    } catch (err) {
-      if (err instanceof ValidationError) throw new ValidationError('name', err.message);
-      throw err;
-    }
+    const parsed = withField('name', () => parseTags(rawName)); // una cadena: una coma separaría etiquetas
     const tag = parsed[0];
     if (!tag) throw new ValidationError('name', 'Escribe un nombre para la etiqueta.');
     if (parsed.length > 1) throw new ValidationError('name', 'El nombre de una etiqueta no puede llevar comas.');

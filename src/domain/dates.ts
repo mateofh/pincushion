@@ -22,11 +22,6 @@ export function isValidTimeZone(tz: unknown): tz is string {
   }
 }
 
-/** Zonas IANA disponibles, para el selector de Ajustes. */
-export function listTimeZones(): string[] {
-  return Intl.supportedValuesOf('timeZone');
-}
-
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function partsIn(ms: number, timeZone: string): { year: number; month: number; day: number; hour: string; minute: string } {
@@ -84,11 +79,6 @@ export function isoInstant(ms: number): string {
 /** Instante en que la purga elimina un enlace movido a la papelera en `trashedAt`. */
 export function trashPurgeAt(trashedAt: number): number {
   return trashedAt + TRASH_RETENTION_MS;
-}
-
-/** true si el mantenimiento ya debe eliminarlo. */
-export function isTrashExpired(trashedAt: number, now: number): boolean {
-  return now >= trashPurgeAt(trashedAt);
 }
 
 /** Días completos que faltan para la purga (0 si ya venció). "Se elimina en N días". */

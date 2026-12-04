@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { charsetFromContentType, createExtractor, decoderFor, extractFromHtml, sniffCharset, truncateWords } from '../../../src/server/adapters/html-extract.ts';
+import { charsetFromContentType, createExtractor, decoderFor, sniffCharset, truncateWords } from '../../../src/server/adapters/html-extract.ts';
 import { sniffImageType } from '../../../src/server/adapters/page-fetcher.ts';
 
 const BASE = 'https://example.com/blog/post?x=1';
+
+/** HTML ya decodificado en una sola escritura. */
+function extractFromHtml(html: string, baseUrl: string | URL, excerptMax: number) {
+  const x = createExtractor(baseUrl, excerptMax);
+  x.write(html);
+  return x.end();
+}
 
 describe('extracción de metadatos', () => {
   it('usa <title> si no hay og:title y descripción por orden de prioridad', () => {

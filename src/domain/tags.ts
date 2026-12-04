@@ -54,15 +54,3 @@ export function validateTagName(input: string | undefined, field = 'tags'): Pars
   if (charLength(name) > MAX_TAG_LENGTH) throw new ValidationError(field, `Cada etiqueta puede tener hasta ${MAX_TAG_LENGTH} caracteres.`);
   return { name, key: name.toLocaleLowerCase('es') };
 }
-
-/** Une etiquetas existentes con nuevas (fusión de duplicados): conserva el orden y el nombre de las existentes. */
-export function mergeTags(existing: readonly ParsedTag[], incoming: readonly ParsedTag[]): ParsedTag[] {
-  const seen = new Set(existing.map((t) => t.key));
-  const out = [...existing];
-  for (const t of incoming) {
-    if (seen.has(t.key)) continue;
-    seen.add(t.key);
-    out.push(t);
-  }
-  return out;
-}

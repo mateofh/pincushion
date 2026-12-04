@@ -54,8 +54,3 @@ export function getApp(): App {
   }
   return g[KEY]!;
 }
-
-/** Solo para tests y scripts: reemplaza la app compartida. */
-export function setApp(app: App | undefined): void {
-  (globalThis as GlobalWithApp)[KEY] = app;
-}

@@ -139,13 +139,6 @@ export function createExtractor(baseUrl: string | URL, excerptMax: number): Extr
   };
 }
 
-/** Atajo para HTML ya decodificado. */
-export function extractFromHtml(html: string, baseUrl: string | URL, excerptMax: number): ExtractResult {
-  const x = createExtractor(baseUrl, excerptMax);
-  x.write(html);
-  return x.end();
-}
-
 /**
  * Busca la codificación en los primeros bytes (BOM o <meta charset> / http-equiv), como el
  * "prescan" del estándar HTML simplificado. Devuelve la etiqueta o null.

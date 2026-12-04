@@ -3,18 +3,8 @@
 import type { App } from '../context.ts';
 import type { CollectionRef, CollectionService, CollectionSummary } from '../contracts.ts';
 import { collectionKey, validateCollectionName } from '../../domain/bookmark-rules.ts';
-import { ValidationError } from '../../domain/errors.ts';
+import { ValidationError, withField } from '../../domain/errors.ts';
 import { ensureCollection } from '../repos/taxonomy.ts';
-
-/** Reetiqueta el campo de un ValidationError (los formularios de colecciones usan `name`). */
-function asField<T>(field: string, fn: () => T): T {
-  try {
-    return fn();
-  } catch (err) {
-    if (err instanceof ValidationError) throw new ValidationError(field, err.message);
-    throw err;
-  }
-}
 
 // Ids en la papelera vía el índice cubriente bookmarks_library: evita leer filas enteras (trashed_at está detrás del
 // excerpt, en páginas de desbordamiento) al contar.
@@ -37,12 +27,12 @@ export function collectionService(app: App): CollectionService {
   }
 
   function create(userId: number, name: string): CollectionRef {
-    return asField('name', () => db.transaction(() => ensureCollection(db, userId, name, app.clock.now())));
+    return withField('name', () => db.transaction(() => ensureCollection(db, userId, name, app.clock.now())));
   }
 
   function rename(userId: number, id: number, rawName: string): CollectionRef | null {
     if (!Number.isSafeInteger(id)) return null;
-    const name = asField('name', () => validateCollectionName(rawName));
+    const name = withField('name', () => validateCollectionName(rawName));
     const key = collectionKey(name);
     return db.transaction(() => {
       const current = db.get<{ id: number }>('SELECT id FROM collections WHERE user_id = ? AND id = ?', userId, id);
