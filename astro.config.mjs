@@ -7,7 +7,7 @@ import node from '@astrojs/node';
 try {
   process.loadEnvFile('.env');
 } catch (err) {
-  if (err?.code !== 'ENOENT') throw err;
+  if (/** @type {NodeJS.ErrnoException} */ (err).code !== 'ENOENT') throw err;
 }
 
 export default defineConfig({
