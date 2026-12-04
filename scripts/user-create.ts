@@ -1,6 +1,9 @@
-// npm run user:create -- --email tu@correo --password '…' [--timezone Europe/Madrid]
+// npm run user:create -- --email tu@correo [--timezone Europe/Madrid]
 // Crea el dueño de una biblioteca. No hay registro público.
+// La contraseña se pide sin eco en la terminal o se lee de la entrada estándar (`… < archivo`, o una tubería).
+// `--password '…'` sigue funcionando, pero queda en el historial de la shell y en la lista de procesos.
 import { parseArgs } from 'node:util';
+import { createInterface } from 'node:readline';
 import { loadConfig } from '../src/server/config.ts';
 import { openDb, pendingMigrations } from '../src/server/db/sqlite.ts';
 import { hashPassword } from '../src/server/crypto.ts';
@@ -14,10 +17,13 @@ try {
   process.exit(1);
 }
 const email = (values.email ?? '').trim().toLowerCase();
-const password = values.password ?? '';
+const password = values.password ?? (await readPassword());
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length < 3 || email.length > 254) {
   console.error('Email inválido. Uso: npm run user:create -- --email tu@correo --password "…"');
   process.exit(1);
+}
+if (values.password !== undefined) {
+  console.error('Aviso: --password queda en el historial de la shell. La próxima vez omítelo y escríbela cuando se pida.');
 }
 const pwProblem = newPasswordProblem(password);
 if (pwProblem) {
@@ -46,3 +52,39 @@ try {
   throw err;
 }
 db.close();
+
+/** Contraseña sin eco si hay terminal; si no, la primera línea de la entrada estándar. */
+async function readPassword(): Promise<string> {
+  if (!process.stdin.isTTY) {
+    let data = '';
+    for await (const chunk of process.stdin) {
+      data += chunk;
+      if (data.length > 10_000) break;
+    }
+    return data.split(/\r?\n/)[0] ?? '';
+  }
+  const ask = (q: string) =>
+    new Promise<string>((resolve) => {
+      const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+      const internal = rl as unknown as { _writeToOutput: (s: string) => void; output: NodeJS.WriteStream };
+      let prompted = false;
+      internal._writeToOutput = (str: string) => {
+        if (!prompted) {
+          prompted = true;
+          internal.output.write(str);
+        }
+      };
+      rl.question(q, (answer) => {
+        rl.close();
+        process.stdout.write('\n');
+        resolve(answer);
+      });
+    });
+  const first = await ask('Contraseña: ');
+  const again = await ask('Repite la contraseña: ');
+  if (first !== again) {
+    console.error('Las contraseñas no coinciden.');
+    process.exit(1);
+  }
+  return first;
+}
