@@ -162,7 +162,10 @@ test('permisos: bob no ve el guardado ni el favicon de alice', async ({ signedIn
   expect(fav.status()).toBe(404);
   // Sin sesión tampoco hay favicon.
   const anon = await ctx.browser()!.newContext({ baseURL: APP_URL });
-  expect((await anon.request.get('/favicons/localhost')).status()).toBe(404);
+  // /favicons no es pública: sin sesión el middleware manda a Entrar (303) y nunca sirve la imagen.
+  const anonRes = await anon.request.get('/favicons/localhost', { maxRedirects: 0 });
+  expect(anonRes.status()).toBe(303);
+  expect(anonRes.headers()['location']).toMatch(/^\/entrar\?/);
   await anon.close();
   await ctx.close();
 });

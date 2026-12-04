@@ -45,7 +45,8 @@ test('el indicador de foco es un anillo de 2 px o más, no solo un cambio de col
   expect((await focusIndicator(page)).visible).toBe(true);
 });
 
-test('Escape cierra el desplegable de filtros y devuelve el foco a su botón [requiere: biblioteca] @movil', async ({ signedIn: page, owner }) => {
+test('Escape cierra el desplegable de filtros y devuelve el foco a su botón [requiere: biblioteca] @movil @solo-movil', async ({ signedIn: page, owner }) => {
+  // El desplegable de filtros solo existe en pantallas estrechas (en escritorio está la barra lateral).
   seedBookmarks(owner, DATOS);
   await page.goto('/');
   const filtros = page.locator('details').filter({ has: page.locator('summary', { hasText: /Filtros/ }) }).first();

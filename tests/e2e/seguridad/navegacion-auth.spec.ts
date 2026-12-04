@@ -28,7 +28,7 @@ test('N5: sesión expirada al guardar → entrar → reenviar sin perder lo escr
   await page.goto('/guardar');
   await page.getByLabel('URL').fill('https://example.com/receta-de-sesion-expirada');
   await page.getByLabel('Título').fill('Receta escrita antes de expirar');
-  await page.getByLabel('Etiquetas').fill('cocina, n5');
+  await page.getByLabel('Etiquetas', { exact: true }).fill('cocina, n5');
 
   e2eDb().run('UPDATE sessions SET expires_at = ? WHERE user_id = ?', Date.now() - 1000, owner.id);
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();

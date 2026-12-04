@@ -6,7 +6,8 @@ test('403 con CSRF inválido: mensaje humano y no se guarda nada', async ({ sign
   await page.locator('form:has(#url) input[name="_csrf"]').evaluate((el) => ((el as HTMLInputElement).value = 'manipulado'));
   await page.getByLabel('URL').fill('https://example.com/csrf');
   const [res] = await Promise.all([
-    page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/guardar')),
+    // El cambio de URL dispara además un "Obtener datos" por HTMX (con el token válido de la cabecera): se ignora.
+    page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/guardar') && !r.request().headers()['hx-request']),
     page.getByRole('button', { name: 'Guardar', exact: true }).click(),
   ]);
   expect(res.status()).toBe(403);

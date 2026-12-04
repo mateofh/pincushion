@@ -22,6 +22,8 @@ test('crear colección dos veces no la duplica', async ({ signedIn: page, owner 
   await page.goto('/colecciones');
   await page.getByLabel('Nombre de la colección').fill('Única');
   await page.getByRole('button', { name: 'Crear colección' }).dblclick();
+  // Esperar a que termine el PRG del envío antes de recargar (si no, la navegación nueva aborta la pendiente).
+  await expect(page.locator('#flash')).not.toBeEmpty();
   await page.goto('/colecciones');
   const n = e2eDb().get<{ n: number }>('SELECT COUNT(*) AS n FROM collections WHERE user_id = ?', owner.id)!.n;
   expect(n).toBe(1);

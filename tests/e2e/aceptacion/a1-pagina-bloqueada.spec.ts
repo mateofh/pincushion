@@ -12,7 +12,7 @@ test('A1: página bloqueada → se guarda con título propio y el título editad
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('#flash')).toContainText('Enlace guardado');
-  await expect(page.getByRole('link', { name: 'Mi apunte sobre la página bloqueada' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Mi apunte sobre la página bloqueada/ })).toBeVisible();
 
   const [row] = rowsOf(owner);
   expect(row).toMatchObject({ title: 'Mi apunte sobre la página bloqueada', title_source: 'user' });

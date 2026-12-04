@@ -66,7 +66,7 @@ test('guardar un enlace con excerpt obtenido lo deja buscable', async ({ signedI
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page).toHaveURL('/');
   await page.goto('/buscar?q=fermentaci%C3%B3n');
-  await expect(page.getByRole('link', { name: /Pan de masa madre/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Pan de masa madre/ })).toBeVisible();
   expect(rowsOf(owner)).toHaveLength(1);
 });
 

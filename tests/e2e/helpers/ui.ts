@@ -85,6 +85,8 @@ export async function focusIndicator(page: Page): Promise<FocusInfo> {
     if (!ok && el instanceof HTMLInputElement) {
       const label = el.labels?.[0] ?? el.closest('label');
       ok = Boolean(label && shows(label)) || Boolean(el.nextElementSibling && shows(el.nextElementSibling));
+      // Campos compuestos (p. ej. etiquetas con chips): el anillo lo pinta el contenedor con :focus-within.
+      if (!ok && el.parentElement?.matches(':focus-within')) ok = shows(el.parentElement);
     }
     if (!ok && el.matches('summary, [role=button]')) ok = shows(el);
     return { tag: el.tagName.toLowerCase(), name: (el.getAttribute('aria-label') ?? el.textContent ?? el.getAttribute('name') ?? '').trim().slice(0, 40), visible: ok };

@@ -13,8 +13,9 @@ for (const p of PANTALLAS) {
     await expect(page.getByRole('banner')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible();
     await expect(page.getByRole('main')).toHaveCount(1);
-    await expect(page.getByRole('search')).toBeVisible();
-    await expect(page.getByRole('search').getByLabel('Buscar en tus enlaces')).toBeVisible();
+    const global = page.getByRole('search', { name: 'Buscar en tus enlaces' });
+    await expect(global).toBeVisible();
+    await expect(global.getByLabel('Buscar en tus enlaces')).toBeVisible();
     await expect(page.locator('#q-global')).toBeVisible();
 
     // <title> útil y con la marca al final
@@ -38,8 +39,11 @@ for (const p of PANTALLAS) {
     }
     expect(await current.count()).toBeLessThanOrEqual(1);
 
-    // Acción primaria siempre visible
-    await expect(page.getByRole('link', { name: 'Guardar enlace' }).first()).toBeVisible();
+    // Acción primaria siempre visible (salvo en la propia pantalla Guardar en móvil, donde el botón flotante estorba)
+    const cta = page.getByRole('link', { name: 'Guardar enlace' }).first();
+    const estrecha = (page.viewportSize()?.width ?? 1280) <= 720;
+    if (p.ruta === '/guardar' && estrecha) await expect(cta).toBeHidden();
+    else await expect(cta).toBeVisible();
   });
 }
 
@@ -56,7 +60,9 @@ test('N1: títulos únicos y descriptivos en todas las pantallas [requiere: bibl
 
 test('N1: el botón "Guardar enlace" queda en la misma posición en cada pantalla [requiere: biblioteca|guardar|buscar] @movil', async ({ signedIn: page }) => {
   let base: { x: number; y: number; width: number; height: number } | null = null;
+  const estrecha = (page.viewportSize()?.width ?? 1280) <= 720;
   for (const p of PANTALLAS) {
+    if (p.ruta === '/guardar' && estrecha) continue;
     await page.goto(p.ruta);
     const cta = page.getByRole('link', { name: 'Guardar enlace' }).first();
     await expect(cta).toBeVisible();

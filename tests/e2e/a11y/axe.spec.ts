@@ -39,7 +39,8 @@ test('axe: Biblioteca en vista lista, con selección y filtros sin resultados [r
 test('axe: Biblioteca, lote sin selección muestra el error y sigue accesible [requiere: biblioteca] @movil', async ({ signedIn: page, owner }) => {
   seedBookmarks(owner, DATOS);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mover a la papelera' }).click();
+  // Con JS la barra de lote no se muestra sin selección: se envía igualmente para provocar el error del servidor.
+  await page.locator('form#bulk').evaluate((f) => (f as HTMLFormElement).requestSubmit());
   await expect(page.getByText('Selecciona al menos un enlace')).toBeVisible();
   await expectNoSeriousAxe(page, { label: 'lote sin selección' });
 });

@@ -43,13 +43,14 @@ test('fallo del fetch: texto "No se pudo leer la página" y acción Reintentar, 
     [roto.id, 'failed', 'No se pudo leer la página'],
     [espera.id, 'pending', 'Obteniendo datos…'],
     [reintento.id, 'retrying', 'Reintentando…'],
-    [ok.id, 'succeeded', 'Datos obtenidos'],
   ];
   for (const [id, estado, texto] of esperado) {
     const badge = page.locator(`article[data-bookmark-id="${id}"] [data-fetch-status="${estado}"]`);
     await expect(badge).toBeVisible();
     await expect(badge).toContainText(texto);
   }
+  // Con los datos ya obtenidos no hay insignia: solo se señala lo que requiere atención.
+  await expect(page.locator(`article[data-bookmark-id="${ok.id}"] [data-fetch-status]`)).toHaveCount(0);
   await expect(page.locator(`article[data-bookmark-id="${roto.id}"]`).getByRole('button', { name: 'Reintentar' })).toBeVisible();
 });
 

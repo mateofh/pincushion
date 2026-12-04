@@ -54,7 +54,7 @@ test('N8: 403 por formulario con CSRF inválido, sin cambios @movil', async ({ s
   await expect(page.getByText(/Recarga la página/)).toBeVisible();
   await expectReferencia(page, res);
   await expectLayoutSano(page);
-  await page.getByRole('link', { name: 'Ir a la Biblioteca' }).click();
+  await page.getByRole('link', { name: 'Ir a la Biblioteca', exact: true }).click();
   await expect(page).toHaveURL('/');
 });
 
