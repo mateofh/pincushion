@@ -69,10 +69,10 @@ const hx = {
       />
       <Button variant="ghost" type="submit" name="accion" value="obtener" icon="refresh" data-obtener {...hx}>Obtener datos</Button>
     </div>
-    <p class="hint" id="url-hint">Pega una dirección. «Obtener datos» rellena el título y el texto para la búsqueda; si la página no responde, puedes guardar igual.</p>
     <div id="url-error-slot">
       {errors.url && <p class="error" id="url-error"><Icon name="alert" size={16} /><span>{errors.url}</span></p>}
     </div>
+    <p class="hint" id="url-hint">Pega una dirección. «Obtener datos» rellena el título y el texto para la búsqueda; si la página no responde, puedes guardar igual.</p>
   </div>
 
   <div id="estado-datos" class="estado" aria-live="polite">

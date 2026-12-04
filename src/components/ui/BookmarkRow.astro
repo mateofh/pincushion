@@ -140,4 +140,19 @@ const text = b.description || b.excerpt;
   .acts {
     padding-top: 2px;
   }
+  /* Móvil: las acciones pasan debajo; a su derecha quedaría una columna estrecha y el dominio se truncaría. */
+  @media (max-width: 720px) {
+    .row,
+    .row.no-sel {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .row.no-sel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .acts {
+      grid-column: 1 / -1;
+      justify-self: end;
+      padding-top: 0;
+    }
+  }
 </style>
