@@ -68,6 +68,9 @@ function withSecurityHeaders(res: Response, requestId: string, secure: boolean, 
     h.set('Referrer-Policy', 'no-referrer');
     h.set('X-Content-Type-Options', 'nosniff');
     h.set('X-Frame-Options', 'DENY');
+    // Corta el vínculo con la ventana que abrió la página (p. ej. la página hostil desde la que se pulsa el
+    // bookmarklet): no puede navegar el popup ni sondearlo (XS-Leaks); el popup tampoco ve a su opener.
+    h.set('Cross-Origin-Opener-Policy', 'same-origin');
     h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=()');
     if (secure) h.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     if (noStore) h.set('Cache-Control', 'no-store');
