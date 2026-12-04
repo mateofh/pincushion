@@ -8,7 +8,6 @@ Fuente de verdad para que los streams trabajen en paralelo sin pisarse. Lo manti
 - Todas las funciones reciben `userId` primero. Recurso ajeno o inexistente → `null` (la página responde 404).
 - Errores de validación: `ValidationError` (`src/domain/errors.ts`) con `field` y `message` en español. URL inválida: `InvalidUrlError`.
 - La cola de metadatos: `enqueueFetch(app, bookmarkId)` y `processDue(app)` en `src/server/jobs/`. `save()` deja el enlace en `pending` con `next_attempt_at = now`; el bookmarklet además llama a `runInline(app, bookmarkId, { budgetMs: 3000 })`.
-- Los esqueletos de Ola 0 (`services/bookmarks.ts` con `saveBookmark/listBookmarks/searchBookmarks`) se reemplazan; las páginas de Ola 0 se adaptan en Ola 2.
 
 ## 2. Rutas
 
